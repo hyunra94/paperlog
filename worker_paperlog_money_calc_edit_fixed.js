@@ -46,6 +46,8 @@ export default {
             "/api/as",
             "POST /api/as",
             "PATCH /api/as",
+            "/api/health",
+            "POST /api/health",
             "/api/calendar",
             "POST /api/content-check",
             "/api/todo",
@@ -85,6 +87,16 @@ export default {
 
       if (url.pathname === "/api/as" && request.method === "PATCH") {
         const record = await updateAsRecord(request, env);
+        return json({ ok: true, record }, 200, cors);
+      }
+
+      if (url.pathname === "/api/health" && request.method === "GET") {
+        const records = await getHealthRecords(request, env);
+        return json({ ok: true, records }, 200, cors);
+      }
+
+      if (url.pathname === "/api/health" && request.method === "POST") {
+        const record = await saveHealthRecord(request, env);
         return json({ ok: true, record }, 200, cors);
       }
 
@@ -1186,6 +1198,91 @@ async function updateAsRecord(request, env) {
   if (!body.id) throw new Error("id is required");
   const page = await notionUpdatePage(env, body.id, asFields(body, env, false));
   return mapAsPage(page, env);
+}
+
+/* =========================
+   건강 기록 (몸무게·운동, 하루 한 장)
+========================= */
+
+function healthProps(env) {
+  return {
+    title: env.HEALTH_TITLE_PROP || "제목",
+    date: env.HEALTH_DATE_PROP || "날짜",
+    weight: env.HEALTH_WEIGHT_PROP || "몸무게",
+    exercise: env.HEALTH_EXERCISE_PROP || "운동",
+    types: env.HEALTH_TYPES_PROP || "운동 종류",
+    memo: env.HEALTH_MEMO_PROP || "메모",
+  };
+}
+
+function mapHealthPage(page, env) {
+  const h = healthProps(env);
+  const props = page.properties || {};
+  const w = readNumber(props, h.weight);
+  return {
+    id: page.id,
+    date: readDateRange(props, h.date).date,
+    weight: typeof w === "number" && w > 0 ? w : null,
+    exercise: readCheckbox(props, h.exercise),
+    types: readMultiSelect(props, h.types),
+    memo: readRichText(props, h.memo),
+  };
+}
+
+async function getHealthRecords(request, env) {
+  if (!env.NOTION_HEALTH_DB_ID) throw new Error("NOTION_HEALTH_DB_ID is not configured");
+  const h = healthProps(env);
+  const url = new URL(request.url);
+  const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
+  const now = new Date(Date.now() + 9 * 3600 * 1000);
+  const to = isDate(url.searchParams.get("to")) ? url.searchParams.get("to") : now.toISOString().slice(0, 10);
+  const fromDefault = new Date(now.getTime() - 120 * 86400000).toISOString().slice(0, 10);
+  const from = isDate(url.searchParams.get("from")) ? url.searchParams.get("from") : fromDefault;
+  const data = await notionQuery(env, env.NOTION_HEALTH_DB_ID, {
+    filter: { and: [
+      { property: h.date, date: { on_or_after: from } },
+      { property: h.date, date: { on_or_before: to } },
+    ] },
+    sorts: [{ property: h.date, direction: "ascending" }],
+  });
+  return (data.results || []).map(page => mapHealthPage(page, env)).filter(r => r.date);
+}
+
+async function saveHealthRecord(request, env) {
+  if (!env.NOTION_HEALTH_DB_ID) throw new Error("NOTION_HEALTH_DB_ID is not configured");
+  const h = healthProps(env);
+  const body = await request.json();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(body.date || "")) throw new Error("날짜를 확인해 주세요.");
+  const weight = body.weight === null || body.weight === "" || body.weight === undefined ? null : Number(body.weight);
+  if (weight !== null && !(weight > 0 && weight < 500)) throw new Error("몸무게를 확인해 주세요.");
+  const types = Array.isArray(body.types)
+    ? [...new Set(body.types.map(t => String(t || "").replace(/,/g, " ").trim().slice(0, 40)).filter(Boolean))].slice(0, 12)
+    : [];
+  const memo = String(body.memo || "").replace(/\r\n/g, "\n").trim().slice(0, 2000);
+  const properties = {
+    [h.title]: { title: [{ text: { content: body.date } }] },
+    [h.date]: { date: { start: body.date } },
+    [h.weight]: { number: weight },
+    [h.exercise]: { checkbox: Boolean(body.exercise) || types.length > 0 },
+    [h.types]: { multi_select: types.map(name => ({ name })) },
+    [h.memo]: { rich_text: memo ? [{ text: { content: memo } }] : [] },
+  };
+  // 같은 날짜 기록이 있으면 그 장을 고치고, 없으면 새로 만든다
+  const found = await notionQuery(env, env.NOTION_HEALTH_DB_ID, {
+    filter: { property: h.date, date: { equals: body.date } },
+    page_size: 10,
+  });
+  const existing = (found.results || [])[0];
+  const empty = weight === null && !properties[h.exercise].checkbox && !memo;
+  if (existing && empty) {
+    await notionArchivePage(env, existing.id);
+    return { id: null, date: body.date, weight: null, exercise: false, types: [], memo: "", deleted: true };
+  }
+  if (!existing && empty) return { id: null, date: body.date, weight: null, exercise: false, types: [], memo: "" };
+  const page = existing
+    ? await notionUpdatePage(env, existing.id, properties)
+    : await notionCreatePage(env, env.NOTION_HEALTH_DB_ID, properties);
+  return mapHealthPage(page, env);
 }
 
 async function createSchedule(request, env) {

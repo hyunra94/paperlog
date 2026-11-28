@@ -482,6 +482,21 @@
     /* 기본 보스 설정: 표 모양 (PaperLog 손글씨·종이 톤) */
     #bossSettingGrid.bossGrid{display:block}
     .bsTables{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+    .hDateNav{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 10px;font-family:'Gaegu';font-size:21px}
+    .hDateNav button{width:34px;height:34px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);font-size:20px;line-height:1;display:grid;place-items:center;color:var(--ink)}
+    .hDateNav button:disabled{opacity:.3}
+    .hWeightRow{display:flex;align-items:center;gap:8px}.hWeightRow input{flex:1;min-width:0}.hWeightRow span{font-family:'Gaegu';font-size:19px}
+    .hHint{margin:4px 2px 0;color:var(--sub);font-size:13px}
+    .hPills{display:flex;flex-wrap:wrap;gap:7px}
+    .hPill{border:1.5px solid var(--line);border-radius:999px;background:var(--card);padding:5px 13px;font-family:'Gaegu';font-size:18px;line-height:1.1;color:var(--ink)}
+    .hPill.on{background:var(--green);box-shadow:2px 2px 0 rgba(47,42,40,.14)}
+    .hPill.add{border-style:dashed;color:var(--sub)}
+    .hWeek{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-family:'Gaegu'}
+    .hWeek div{border:1.4px solid var(--line);border-radius:12px;background:var(--card);padding:5px 0 4px;font-size:16px}
+    .hWeek div b{display:block;font-size:20px;line-height:1.1;min-height:22px}
+    .hWeek div.hDone{background:var(--green)}.hWeek div.today{box-shadow:inset 0 0 0 2px var(--yellow)}.hWeek div.sel{outline:2px dashed var(--line);outline-offset:1px}
+    .hChart{width:100%;height:auto;display:block;border:1.4px solid var(--line);border-radius:14px;background:var(--card)}
+    .hStat{display:flex;justify-content:space-between;gap:8px;margin:6px 2px 0;color:var(--sub);font-size:13px}
     .bsTable{width:100%;border-collapse:separate;border-spacing:0;border:1.4px solid var(--line);border-radius:16px;background:rgba(255,255,255,.45);overflow:hidden;table-layout:fixed}
     .bsTable thead th{background:#f5efe2;font-family:'Gaegu';font-weight:400;font-size:15px;color:var(--sub);text-align:left;padding:6px 8px;border-bottom:1.4px solid var(--line)}
     .bsTable th:nth-child(1){width:27%}.bsTable th:nth-child(2){width:37%}.bsTable th:nth-child(3){width:17%}.bsTable th:nth-child(4){width:19%;text-align:right}
@@ -1767,10 +1782,11 @@
       </article>
       <article class="card">
         <div class="divTitle">빠른 기록</div>
-        <div style="display:flex;align-items:center;justify-content:center;gap:26px;padding:4px 0;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 24px;padding:4px 0;">
           <button id="dashMemoBtn" type="button" style="display:flex;flex-direction:column;align-items:center;gap:6px;background:transparent;border:0;padding:0;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#8a7d6a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3"/><path d="M9 11h6M9 14h6M9 17h4"/></svg><span style="font-family:'Gaegu';font-size:19px;">메모</span></button>
           <button id="dashHabitBtn" type="button" style="display:flex;flex-direction:column;align-items:center;gap:6px;background:transparent;border:0;padding:0;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#8a7d6a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6" height="6" rx="1.3"/><rect x="14.5" y="3.5" width="6" height="6" rx="1.3"/><rect x="3.5" y="14.5" width="6" height="6" rx="1.3"/><path d="M16 16.5l1.4 1.4L20.5 14.5"/></svg><span style="font-family:'Gaegu';font-size:19px;">해빗</span></button>
           <button id="dashAsBtn" type="button" style="display:flex;flex-direction:column;align-items:center;gap:6px;background:transparent;border:0;padding:0;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#8a7d6a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.8 1.8 0 0 0 2.6 2.6l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.3-.6-.6-2.3z"/></svg><span style="font-family:'Gaegu';font-size:19px;">하자·AS</span></button>
+          <button id="dashHealthBtn" type="button" style="display:flex;flex-direction:column;align-items:center;gap:6px;background:transparent;border:0;padding:0;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#8a7d6a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2-5 4 10 2-5h7"/></svg><span style="font-family:'Gaegu';font-size:19px;">건강</span></button>
           <button id="dashMesoBtn" type="button" style="display:flex;flex-direction:column;align-items:center;gap:6px;background:transparent;border:0;padding:0;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#8a7d6a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="7" rx="7.5" ry="3.2"/><path d="M4.5 7v5c0 1.8 3.4 3.2 7.5 3.2s7.5-1.4 7.5-3.2V7"/><path d="M4.5 12v5c0 1.8 3.4 3.2 7.5 3.2s7.5-1.4 7.5-3.2v-5"/></svg><span style="font-family:'Gaegu';font-size:19px;">메소</span></button>
         </div>
       </article>
@@ -2038,6 +2054,38 @@
         <div class="group">
           <p class="groupT"><span class="hl">지난 기록</span></p>
           <div id="asListWrap"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="sheetBg" id="healthSheet" hidden>
+      <section class="sheet">
+        <div class="handle"></div>
+        <div class="sheetHead entrySheetHead">
+          <h3>몸무게·운동</h3>
+          <div class="entrySheetHeadActions">
+            <button class="icon" id="closeHealthSheet" type="button">×</button>
+          </div>
+        </div>
+        <div class="hDateNav">
+          <button id="hPrevDay" type="button" aria-label="전날">‹</button>
+          <b id="hDateLabel"></b>
+          <button id="hNextDay" type="button" aria-label="다음날">›</button>
+        </div>
+        <form class="entryForm" id="healthForm">
+          <div class="field"><label>몸무게</label><div class="hWeightRow"><input id="hWeight" type="number" inputmode="decimal" step="0.1" min="0" placeholder="예: 52.4"><span>kg</span></div><p class="hHint" id="hWeightHint"></p></div>
+          <div class="field"><label>운동 (한 것만 눌러 주세요)</label><div class="hPills" id="hTypes"></div></div>
+          <div class="field"><label>메모 (선택)</label><input id="hMemo" maxlength="300" placeholder="예: 30분 걷기, 하체 운동"></div>
+          <button class="save" id="hSaveBtn" type="submit">기록 저장</button>
+          <p class="sheetNote" id="hNote">노션 Health Tracker에 하루 한 장씩 저장돼요.</p>
+        </form>
+        <div class="group">
+          <p class="groupT"><span class="hl">이번 주 운동</span> <small id="hWeekCount" style="color:var(--sub);"></small></p>
+          <div class="hWeek" id="hWeek"></div>
+        </div>
+        <div class="group">
+          <p class="groupT"><span class="hl">몸무게 변화</span> <small style="color:var(--sub);">최근 30일</small></p>
+          <div id="hChartWrap"></div>
         </div>
       </section>
     </div>
@@ -5478,6 +5526,117 @@
           $('#asNote').textContent=`저장 실패: ${err.message}`;
         }finally{asSaving=false}
       }
+      // ── 몸무게·운동 기록 (노션 Health Tracker, 하루 한 장) ──
+      const HEALTH_TYPES_KEY='paperLogHealthTypesV1';
+      const HEALTH_DEFAULT_TYPES=['걷기','헬스','요가','스트레칭','러닝','홈트','기타'];
+      let healthMap={}, healthDate='', healthSel=new Set(), healthSaving=false, healthLoaded=false;
+      const HEALTH_NOTE_DEFAULT='노션 Health Tracker에 하루 한 장씩 저장돼요.';
+      function healthTypes(){
+        let list;try{list=JSON.parse(localStorage.getItem(HEALTH_TYPES_KEY)||'null')}catch{list=null}
+        if(!Array.isArray(list)||!list.length)list=HEALTH_DEFAULT_TYPES.slice();
+        Object.values(healthMap).forEach(r=>(r.types||[]).forEach(t=>{if(!list.includes(t))list.push(t)}));
+        healthSel.forEach(t=>{if(!list.includes(t))list.push(t)});
+        return list;
+      }
+      function healthShift(dk,n){const d=new Date(dk+'T00:00:00');d.setDate(d.getDate()+n);return key(d)}
+      function healthDateLabel(dk){const d=new Date(dk+'T00:00:00');const t=key(today);const wd='일월화수목금토'[d.getDay()];const tag=dk===t?' · 오늘':dk===healthShift(t,-1)?' · 어제':'';return `${d.getMonth()+1}월 ${d.getDate()}일 (${wd})${tag}`}
+      function renderHealthTypes(){
+        const wrap=$('#hTypes');if(!wrap)return;
+        wrap.innerHTML=healthTypes().map(t=>`<button type="button" class="hPill${healthSel.has(t)?' on':''}" data-h-type="${escAttr(t)}">${escapeHTML(t)}</button>`).join('')+'<button type="button" class="hPill add" data-h-addtype="1">＋ 종류</button>';
+      }
+      function lastWeightBefore(dk){return Object.values(healthMap).filter(r=>r.weight&&r.date<dk).sort((a,b)=>a.date<b.date?1:-1)[0]}
+      function fillHealthForm(){
+        const r=healthMap[healthDate]||{};
+        $('#hDateLabel').textContent=healthDateLabel(healthDate);
+        $('#hNextDay').disabled=healthDate>=key(today);
+        $('#hWeight').value=r.weight??'';
+        $('#hMemo').value=r.memo||'';
+        healthSel=new Set(r.types||[]);
+        if(r.exercise&&!healthSel.size)healthSel.add('기타');
+        const prev=lastWeightBefore(healthDate);
+        $('#hWeightHint').textContent=prev?`지난 기록: ${prev.weight}kg (${prev.date.slice(5).replace('-','/')})`:'';
+        $('#hSaveBtn').textContent=r.id?'수정 저장':'기록 저장';
+        renderHealthTypes();renderHealthWeek();
+      }
+      function renderHealthWeek(){
+        const wrap=$('#hWeek');if(!wrap)return;
+        const base=new Date(healthDate+'T00:00:00');const mon=new Date(base);mon.setDate(base.getDate()-((base.getDay()+6)%7));
+        const t=key(today);let cnt=0;
+        wrap.innerHTML=['월','화','수','목','금','토','일'].map((w,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);const dk=key(d);const r=healthMap[dk];const done=!!(r&&r.exercise);if(done)cnt++;return `<div class="${done?'hDone':''}${dk===t?' today':''}${dk===healthDate?' sel':''}" data-h-day="${dk}" style="cursor:${dk>t?'default':'pointer'};opacity:${dk>t?.45:1}">${w}<b>${done?'✓':''}</b></div>`}).join('');
+        $('#hWeekCount').textContent=`${cnt}번`;
+      }
+      function renderHealthChart(){
+        const wrap=$('#hChartWrap');if(!wrap)return;
+        const t=key(today), from=healthShift(t,-29);
+        const pts=Object.values(healthMap).filter(r=>r.weight&&r.date>=from&&r.date<=t).sort((a,b)=>a.date<b.date?-1:1);
+        if(pts.length<2){wrap.innerHTML=`<p class="muted" style="padding:6px 0;">${pts.length?'두 번 이상 적으면 그래프가 그려져요.':'아직 몸무게 기록이 없어요.'}</p>`;return}
+        const W=300,H=120,px=26,py=16;const ws=pts.map(p=>p.weight);let lo=Math.min(...ws),hi=Math.max(...ws);if(hi-lo<1){const m=(hi+lo)/2;lo=m-.5;hi=m+.5}
+        const day=dk=>(new Date(dk+'T00:00:00')-new Date(from+'T00:00:00'))/86400000;
+        const xy=p=>[px+day(p.date)/29*(W-px*2),py+(hi-p.weight)/(hi-lo)*(H-py*2)];
+        const c=pts.map(xy);
+        const path=c.map((q,i)=>`${i?'L':'M'}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ');
+        const dots=c.map(q=>`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3.3" fill="#fffdf7" stroke="#2f2a28" stroke-width="1.5"/>`).join('');
+        const lbl=(v,y)=>`<text x="3" y="${y}" font-family="'Gaegu',sans-serif" font-size="11" fill="#9b9189">${v.toFixed(1)}</text>`;
+        const last=c[c.length-1], first=pts[0], end=pts[pts.length-1];
+        const diff=end.weight-first.weight;
+        const md=dk=>dk.slice(5).replace('-','/');
+        wrap.innerHTML=`<svg class="hChart" viewBox="0 0 ${W} ${H}"><line x1="${px}" y1="${py}" x2="${W-px}" y2="${py}" stroke="#ece3d5" stroke-dasharray="3,3"/><line x1="${px}" y1="${H-py}" x2="${W-px}" y2="${H-py}" stroke="#ece3d5" stroke-dasharray="3,3"/>${lbl(hi,py+4)}${lbl(lo,H-py+4)}<path d="${path}" fill="none" stroke="#e9b8b8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>${dots}<text x="${(last[0]-7).toFixed(1)}" y="${(last[1]<H/2?last[1]+14:last[1]-6).toFixed(1)}" text-anchor="end" font-family="'Gaegu',sans-serif" font-weight="700" font-size="13" fill="#2f2a28">${end.weight}</text></svg><div class="hStat"><span>${md(first.date)} ${first.weight}kg → ${md(end.date)} ${end.weight}kg</span><b style="color:var(--ink)">${diff>0?'+':''}${diff.toFixed(1)}kg</b></div>`;
+      }
+      async function loadHealth(){
+        try{
+          const res=await window.paperLog.fetch(`/api/health?from=${healthShift(key(today),-120)}&to=${key(today)}`);
+          if(res.status===404||res.status===405)throw new Error('Worker를 새로 배포해야 볼 수 있어요.');
+          const data=await res.json().catch(()=>({}));
+          if(!res.ok||data.ok===false)throw new Error(data.message||data.error||'불러오기 실패');
+          healthMap={};(data.records||[]).forEach(r=>{healthMap[r.date]=r});healthLoaded=true;
+          $('#hNote').textContent=HEALTH_NOTE_DEFAULT;
+          fillHealthForm();renderHealthChart();
+        }catch(err){$('#hNote').textContent=`불러오기 실패: ${err.message}`}
+      }
+      function openHealthSheet(){
+        healthDate=key(today);
+        $('#healthSheet').hidden=false;
+        fillHealthForm();renderHealthChart();
+        if(hasPaperConfig()){if(!healthLoaded)$('#hNote').textContent='불러오는 중...';loadHealth()}
+        else $('#hNote').textContent='설정 메뉴에서 Worker 주소와 SECRET Key를 먼저 저장해 주세요.';
+      }
+      async function saveHealthEntry(e){
+        e.preventDefault();
+        if(healthSaving)return;
+        if(!hasPaperConfig()){$('#hNote').textContent='설정 메뉴에서 Worker 주소와 SECRET Key를 먼저 저장해 주세요.';return}
+        const wRaw=$('#hWeight').value.trim();const weight=wRaw===''?null:Number(wRaw);
+        if(weight!==null&&!(weight>0&&weight<500)){$('#hNote').textContent='몸무게를 확인해 주세요.';return}
+        const types=[...healthSel];const memo=$('#hMemo').value.trim();
+        healthSaving=true;$('#hNote').textContent='저장 중...';
+        try{
+          const res=await window.paperLog.fetch('/api/health',{method:'POST',body:JSON.stringify({date:healthDate,weight,exercise:types.length>0,types,memo})});
+          if(res.status===404||res.status===405)throw new Error('Worker를 새로 배포해야 저장할 수 있어요.');
+          const data=await res.json().catch(()=>({}));
+          if(!res.ok||data.ok===false)throw new Error(data.message||data.error||'저장 실패');
+          const r=data.record||{};
+          if(r.id)healthMap[healthDate]={...r,date:healthDate};else delete healthMap[healthDate];
+          fillHealthForm();renderHealthChart();
+          $('#hNote').textContent=r.deleted?'비워서 이 날 기록을 지웠어요.':'저장했어요.';
+        }catch(err){$('#hNote').textContent=`저장 실패: ${err.message}`}
+        finally{healthSaving=false}
+      }
+      $('#dashHealthBtn')?.addEventListener('click',openHealthSheet);
+      $('#closeHealthSheet')?.addEventListener('click',()=>{$('#healthSheet').hidden=true});
+      $('#healthSheet')?.addEventListener('click',e=>{if(e.target===$('#healthSheet'))$('#healthSheet').hidden=true});
+      $('#healthForm')?.addEventListener('submit',saveHealthEntry);
+      $('#hPrevDay')?.addEventListener('click',()=>{healthDate=healthShift(healthDate,-1);fillHealthForm()});
+      $('#hNextDay')?.addEventListener('click',()=>{if(healthDate<key(today)){healthDate=healthShift(healthDate,1);fillHealthForm()}});
+      $('#hWeek')?.addEventListener('click',e=>{const d=e.target.closest('[data-h-day]');if(!d||d.dataset.hDay>key(today))return;healthDate=d.dataset.hDay;fillHealthForm()});
+      $('#hTypes')?.addEventListener('click',e=>{
+        if(e.target.closest('[data-h-addtype]')){
+          const name=(prompt('추가할 운동 종류 이름')||'').replace(/,/g,' ').trim().slice(0,20);if(!name)return;
+          const list=healthTypes();if(!list.includes(name)){list.push(name);try{localStorage.setItem(HEALTH_TYPES_KEY,JSON.stringify(list))}catch{}}
+          healthSel.add(name);renderHealthTypes();return;
+        }
+        const b=e.target.closest('[data-h-type]');if(!b)return;
+        const t=b.dataset.hType;if(healthSel.has(t))healthSel.delete(t);else healthSel.add(t);
+        b.classList.toggle('on',healthSel.has(t));
+      });
       $('#dashAsBtn')?.addEventListener('click',openAsSheet);
       $('#closeAsSheet')?.addEventListener('click',()=>{$('#asSheet').hidden=true});
       $('#asSheet')?.addEventListener('click',e=>{if(e.target===$('#asSheet'))$('#asSheet').hidden=true});
@@ -7331,7 +7490,7 @@
     (()=>{
       const params=new URLSearchParams(location.search);
       const open=params.get('open');
-      const targets={memo:'#dashMemoBtn',habit:'#dashHabitBtn',as:'#dashAsBtn',meso:'#dashMesoBtn',expense:'#openMoneyEntry'};
+      const targets={memo:'#dashMemoBtn',habit:'#dashHabitBtn',as:'#dashAsBtn',health:'#dashHealthBtn',meso:'#dashMesoBtn',expense:'#openMoneyEntry'};
       if(!open||!targets[open])return;
       const run=()=>setTimeout(()=>{
         const settingsOpen=document.querySelector('#settingsSheet:not([hidden])');

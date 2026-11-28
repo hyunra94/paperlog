@@ -107,6 +107,19 @@
       ]
     },
     {
+      "name": "몸무게·운동",
+      "short_name": "건강",
+      "description": "몸무게·운동 기록 바로 열기",
+      "url": "./?tab=dashboard&open=health",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "메소",
       "short_name": "메소",
       "description": "메소 가계부 바로 열기",
