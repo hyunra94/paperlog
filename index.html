@@ -4075,11 +4075,19 @@
         };
       }
       const bossWeeklyRecordSaveQueues={};
+      // 실시간 새로고침용: 저장 중이거나 방금 고친 직후에는 노션 값으로 덮어쓰지 않는다
+      let bossSavesInFlight=0, bossLastLocalEdit=0;
+      function trackBossSave(promise){
+        bossSavesInFlight++;bossLastLocalEdit=Date.now();
+        const done=()=>{bossSavesInFlight=Math.max(0,bossSavesInFlight-1);bossLastLocalEdit=Date.now()};
+        promise.then(done,done);
+        return promise;
+      }
       function saveBossWeeklyRecordForChar(charId,{silent=false}={}){
         const prev=bossWeeklyRecordSaveQueues[charId]||Promise.resolve();
         const run=prev.then(()=>saveBossWeeklyRecordForCharNow(charId,{silent}),()=>saveBossWeeklyRecordForCharNow(charId,{silent}));
         bossWeeklyRecordSaveQueues[charId]=run.catch(()=>{});
-        return run;
+        return trackBossSave(run);
       }
       async function saveBossWeeklyRecordForCharNow(charId,{silent=false}={}){
         if(!charId||!isValidNotionId(charId))return false;
@@ -4140,14 +4148,18 @@
         });
         return records;
       }
-      async function loadBossFromWorker(silent=false){
+      let bossLoading=false;
+      async function loadBossFromWorker(silent=false,{fresh=false}={}){
+        if(fresh&&bossLoading)return;
+        bossLoading=true;
         try{
-          const bossStateSnapshot=snapshotBossRecordStates();
+          const bossStateSnapshot=fresh?null:snapshotBossRecordStates();
           if(!window.paperLog?.fetch){return}
           if(!silent){const el=$('#bossList');if(el)el.innerHTML='<p class="empty-msg">Notion 보스 데이터를 불러오는 중...</p>'}
           const info=bossWeekInfo();const qs=new URLSearchParams({weekKey:info.key,weekLabel:info.label,weekStart:info.start});const res=await window.paperLog.fetch(`/api/boss?${qs.toString()}`);
           const data=await res.json().catch(()=>({}));
           if(!res.ok||data.ok===false)throw new Error(data.message||data.error||'보스 불러오기 실패');
+          if(fresh&&!bossLiveSafe())return;
           if(Array.isArray(data.characters)&&data.characters.length){
             const mapped=orderBossChars(data.characters.filter(c=>!isHiddenBossCharacterName(c.name)).map(c=>({id:c.id,name:c.name||'캐릭터'})));
             chars.splice(0,chars.length,{id:'all',name:'전체'},...mapped);
@@ -4203,8 +4215,24 @@
         }catch(err){
           console.warn('보스 불러오기 실패:',err);
           const el=$('#bossList');if(el&&!silent)el.innerHTML=`<p class="empty-msg">보스 불러오기 실패: ${err.message}</p>`;
-        }
+        }finally{bossLoading=false}
       }
+      // ── 보스 탭 실시간: 보고 있는 동안 20초마다, 앱으로 돌아오면 바로 노션에서 새로 받기 ──
+      function bossLiveSafe(){
+        if(bossSavesInFlight>0||Date.now()-bossLastLocalEdit<6000)return false;
+        if([...document.querySelectorAll('.sheetBg')].some(x=>!x.hidden))return false;
+        const a=document.activeElement;
+        if(a&&a.closest&&a.closest('#boss')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return false;
+        return true;
+      }
+      function bossLiveActive(){return document.visibilityState==='visible'&&!!document.querySelector('#boss.page.on')&&hasPaperConfig()}
+      function bossLiveRefresh(){if(bossLiveActive()&&bossLiveSafe())loadBossFromWorker(true,{fresh:true})}
+      setInterval(bossLiveRefresh,20000);
+      let bossLiveHiddenAt=0;
+      document.addEventListener('visibilitychange',()=>{
+        if(document.visibilityState==='hidden'){bossLiveHiddenAt=Date.now();return}
+        if(Date.now()-bossLiveHiddenAt>3000)setTimeout(bossLiveRefresh,400);
+      });
       function bossPeriodKey(record){
         const cycle=record.cycle||bossCycleByName(record.name||record.family);
         if(cycle==='monthly'){
@@ -5224,7 +5252,7 @@
         document.addEventListener('pointermove',bossCharDragPointerMove);
         document.addEventListener('pointerup',bossCharDragPointerUp,{once:true});
       });
-      $('#bossList').onclick=async e=>{
+      $('#bossList').addEventListener('pointerdown',()=>{bossLastLocalEdit=Date.now()},true);$('#bossList').onclick=async e=>{
         const sharedCtl=e.target.closest('[data-bosskey],[data-deleteboss]');
         const sharedRec=sharedCtl&&bossRecords.find(x=>x.key===(sharedCtl.dataset.bosskey||sharedCtl.dataset.deleteboss));
         if(sharedRec?.sharedMonthly){alert('이 월간보스는 이번 달 다른 주에 잡은 기록이에요. 해제하려면 잡은 주로 이동해서 해제해 주세요.');return}
