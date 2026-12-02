@@ -480,6 +480,7 @@ function bossRecordProps(env) {
     memo: env.BOSS_RECORD_MEMO_PROP || "물욕템 or 메모",
     count: env.BOSS_RECORD_COUNT_PROP || "결정석 갯수",
     week: env.BOSS_RECORD_WEEK_PROP || "Maple Week",
+    monthly: env.BOSS_RECORD_MONTHLY_PROP || "월간 달",
   };
 }
 
@@ -1971,30 +1972,51 @@ async function getBossRecordDataForWeek(env, weekPage, info = {}) {
 }
 
 // 월간보스(검은 마법사)는 한 달에 한 번이라, 같은 달의 다른 주차에 저장된 기록도 함께 가져온다.
-async function getBossRecordDataForSameMonth(env, weekPage, info = {}) {
+function kstMonthNow() {
+  return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 7);
+}
+
+async function getBossRecordDataForSameMonth(env, weekPage, info = {}, currentMonth = "") {
   if (!env.NOTION_BOSS_WEEK_DB_ID || !env.NOTION_BOSS_RECORD_DB_ID) return { results: [] };
   const wp = bossWeekProps(env);
   const p = bossRecordProps(env);
-  const normalized = normalizeBossWeekInfo(info);
-  const monthPrefix = normalized.weekStart.slice(0, 7);
-  const [yy, mm] = [monthPrefix.slice(2, 4), String(Number(monthPrefix.slice(5, 7)))];
-  const titlePrefix = `${yy}년 ${mm}월 `;
+  const monthPrefix = /^\d{4}-\d{2}$/.test(currentMonth) ? currentMonth : kstMonthNow();
+  // 이 달에 걸치는 주: 시작일이 (이 달 1일 - 6일) ~ 이 달 말
+  const first = new Date(monthPrefix + "-01T00:00:00Z");
+  const lowest = new Date(first.getTime() - 6 * 86400000).toISOString().slice(0, 10);
+  const prevPrefix = lowest.slice(0, 7);
+  const titlePrefixOf = ym => `${ym.slice(2, 4)}년 ${Number(ym.slice(5, 7))}월 `;
 
   const weeks = await safeBossQuery(env, env.NOTION_BOSS_WEEK_DB_ID, { page_size: 100 });
-  const weekIds = (weeks.results || []).filter(page => {
-    if (weekPage?.id && page.id === weekPage.id) return false;
+  const weekStartById = new Map();
+  for (const page of weeks.results || []) {
+    if (weekPage?.id && page.id === weekPage.id) continue;
     const props = page.properties || {};
     const date = readDateRange(props, wp.date).date || "";
-    if (date) return date.startsWith(monthPrefix);
-    return readTitle(props, wp.title).startsWith(titlePrefix);
-  }).map(page => page.id);
+    if (date) {
+      if ((date >= lowest && date.startsWith(prevPrefix)) || date.startsWith(monthPrefix)) weekStartById.set(page.id, date);
+      continue;
+    }
+    const title = readTitle(props, wp.title);
+    if (title.startsWith(titlePrefixOf(monthPrefix))) weekStartById.set(page.id, monthPrefix + "-01");
+  }
 
+  const weekIds = [...weekStartById.keys()];
   if (!weekIds.length) return { results: [] };
   try {
-    return await notionQuery(env, env.NOTION_BOSS_RECORD_DB_ID, {
+    const data = await notionQuery(env, env.NOTION_BOSS_RECORD_DB_ID, {
       page_size: 100,
       filter: { or: weekIds.map(id => ({ property: p.week, relation: { contains: id } })) },
     });
+    return {
+      results: (data.results || []).filter(page => {
+        const props = page.properties || {};
+        const saved = readRichText(props, p.monthly);
+        if (/^\d{4}-\d{2}$/.test(saved)) return saved === monthPrefix;
+        const start = readRelationIds(props, p.week).map(id => weekStartById.get(id)).find(Boolean) || "";
+        return start.startsWith(monthPrefix);
+      }),
+    };
   } catch (err) {
     console.warn("Boss record same-month query failed:", err.message);
     return { results: [] };
@@ -2012,19 +2034,20 @@ function bossRecordPageToStates(page, env) {
   const memo = readRichText(props, p.memo);
   const title = readTitle(props, p.title);
   const weekIds = readRelationIds(props, p.week);
+  const monthlyMonth = readRichText(props, p.monthly);
 
   const states = [];
 
   for (const bossId of soloIds) {
-    states.push({ recordId: page.id, recordTitle: title, charId, bossId, partyType: "solo", otherParty: 1, memo, weekIds });
+    states.push({ recordId: page.id, recordTitle: title, charId, bossId, partyType: "solo", otherParty: 1, memo, weekIds, monthlyMonth });
   }
 
   for (const bossId of duoIds) {
-    states.push({ recordId: page.id, recordTitle: title, charId, bossId, partyType: "duo", otherParty: 2, memo, weekIds });
+    states.push({ recordId: page.id, recordTitle: title, charId, bossId, partyType: "duo", otherParty: 2, memo, weekIds, monthlyMonth });
   }
 
   for (const bossId of otherIds) {
-    states.push({ recordId: page.id, recordTitle: title, charId, bossId, partyType: "other", otherParty, memo, weekIds });
+    states.push({ recordId: page.id, recordTitle: title, charId, bossId, partyType: "other", otherParty, memo, weekIds, monthlyMonth });
   }
 
   return states;
@@ -2073,6 +2096,11 @@ async function saveBossWeeklyRecord(request, env) {
 
   if (weekPage?.id) {
     properties[p.week] = { relation: relationValue(weekPage.id) };
+  }
+  // 월간 보스를 잡은 달 (없으면 빈칸)
+  if (body.monthlyMonth !== undefined) {
+    const mm = /^\d{4}-\d{2}$/.test(body.monthlyMonth || "") ? body.monthlyMonth : "";
+    properties[p.monthly] = { rich_text: mm ? [{ text: { content: mm } }] : [] };
   }
 
   const recordData = await safeBossQuery(env, env.NOTION_BOSS_RECORD_DB_ID, { page_size: 100 });
@@ -2140,7 +2168,7 @@ async function getBossData(request, env) {
       page_size: 100,
     }),
     getBossRecordDataForWeek(env, weekPage, weekInfo),
-    getBossRecordDataForSameMonth(env, weekPage, weekInfo),
+    getBossRecordDataForSameMonth(env, weekPage, weekInfo, url.searchParams.get("monthKey") || ""),
   ]);
 
   const characters = (characterData.results || []).map(page => {
@@ -2259,6 +2287,7 @@ async function getBossData(request, env) {
           otherParty: existingState?.otherParty || 3,
           clear: Boolean(existingState?.recordId),
           sharedMonthly: Boolean(existingState?.sharedMonthly),
+          monthlyMonth: existingState?.monthlyMonth || "",
           source: "notion",
         });
       }
@@ -2305,6 +2334,7 @@ async function getBossData(request, env) {
       otherParty: state.otherParty || 3,
       clear: true,
       sharedMonthly: Boolean(state.sharedMonthly),
+      monthlyMonth: state.monthlyMonth || "",
       source: "notion",
     });
   }

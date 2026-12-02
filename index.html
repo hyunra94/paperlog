@@ -4068,6 +4068,8 @@
           duoBossIds:duo,
           otherBossIds:other,
           otherParty,
+          // 월간 보스를 잡은 달: 이미 저장된 달이 있으면 유지, 처음 잡으면 오늘의 달
+          monthlyMonth:(()=>{const m=rows.filter(r=>(r.cycle||bossCycleByName(r.name||r.family))==='monthly');if(!m.length)return '';return m.map(r=>r.monthlyMonth).find(Boolean)||key(new Date()).slice(0,7)})(),
           memo:memoText,
           records:uniqueMemoLines(memoText).map(line=>{
             const parts=line.split(/[:：]/);
@@ -4157,7 +4159,7 @@
           const bossStateSnapshot=fresh?null:snapshotBossRecordStates();
           if(!window.paperLog?.fetch){return}
           if(!silent){const el=$('#bossList');if(el)el.innerHTML='<p class="empty-msg">Notion 보스 데이터를 불러오는 중...</p>'}
-          const info=bossWeekInfo();const qs=new URLSearchParams({weekKey:info.key,weekLabel:info.label,weekStart:info.start});const res=await window.paperLog.fetch(`/api/boss?${qs.toString()}`);
+          const info=bossWeekInfo();const qs=new URLSearchParams({weekKey:info.key,weekLabel:info.label,weekStart:info.start,monthKey:key(new Date()).slice(0,7)});const res=await window.paperLog.fetch(`/api/boss?${qs.toString()}`);
           const data=await res.json().catch(()=>({}));
           if(!res.ok||data.ok===false)throw new Error(data.message||data.error||'보스 불러오기 실패');
           if(fresh&&!bossLiveSafe())return;
@@ -4198,6 +4200,7 @@
               otherParty:Number(r.otherParty||3),
               clear:!!r.clear,
               sharedMonthly:!!r.sharedMonthly,
+              monthlyMonth:r.monthlyMonth||'',
               memo:r.memo||'',
               charName:r.charName||''
             })));
