@@ -3968,7 +3968,8 @@
         const crystalRows=rows.filter(r=>!noCrystal(r));
         const checkedRows=crystalRows.filter(r=>r.clear);
         const crystalTotal=checkedRows.reduce((a,b)=>a+crystalValue(b),0);
-        const expectedTotal=rows.reduce((a,b)=>a+crystalValue(b),0);
+        // 메인 예정 메소는 주간 보스만 (월간 보스 합계는 눌러서 여는 상세에서 따로 보여 줌)
+        const expectedTotal=rows.filter(r=>(r.cycle||bossCycleByName(r.name||r.family))!=='monthly').reduce((a,b)=>a+crystalValue(b),0);
         const visibleCharIds=[...new Set(rows.map(r=>r.charId))];
         const lootTotal=visibleCharIds.reduce((a,cid)=>a+charLootValue(cid),0);
         $('#bossCount').textContent=`${checkedRows.length}/${crystalRows.length}개`;
