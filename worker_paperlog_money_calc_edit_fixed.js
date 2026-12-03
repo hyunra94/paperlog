@@ -456,6 +456,12 @@ function expenseProps(env) {
     done: env.EXPENSE_DONE_PROP || "입력완료",
     waste: env.EXPENSE_WASTE_PROP || "Waste",
     installmentGroup: env.EXPENSE_INSTALLMENT_PROP || "할부그룹",
+    // 공유 지출 (Subject '공유'): 공유 앱·일과기록과 같은 칸
+    place: env.EXPENSE_PLACE_PROP || "장소",
+    shareKind: env.EXPENSE_SHARE_KIND_PROP || "공유 분류",
+    shareOwner: env.EXPENSE_SHARE_OWNER_PROP || "누구 몫",
+    sharePayer: env.EXPENSE_SHARE_PAYER_PROP || "공유 담당자",
+    shareAuthor: env.EXPENSE_SHARE_AUTHOR_PROP || "공유 작성자",
   };
 }
 
@@ -2657,6 +2663,10 @@ async function getExpenseRecords(env, from, to) {
       done: readCheckbox(props, p.done),
       waste: readCheckbox(props, p.waste),
       installmentGroup: readRichText(props, p.installmentGroup),
+      place: readRichText(props, p.place),
+      shareKind: readSelect(props, p.shareKind),
+      shareOwner: readSelect(props, p.shareOwner) || "반반",
+      sharePayer: readSelect(props, p.sharePayer) || "라현",
     };
   });
 }
@@ -2864,6 +2874,16 @@ function buildExpenseProperties(body, p, isCreate) {
   if (body.card) properties[p.card] = { select: { name: body.card } };
   if (p.done) properties[p.done] = { checkbox: isCreate ? true : body.done !== false };
   if (p.waste) properties[p.waste] = { checkbox: Boolean(body.waste) };
+
+  // 공유 지출 칸: 분류가 '공유'일 때만 쓴다. 낸 사람이 라현이면 비워 둔다(비어 있으면 라현).
+  if (body.category === "공유") {
+    const sel = v => (v ? { select: { name: v } } : { select: null });
+    if (body.place !== undefined) properties[p.place] = { rich_text: body.place ? [{ text: { content: String(body.place).slice(0, 200) } }] : [] };
+    if (body.shareKind !== undefined) properties[p.shareKind] = sel(["식비", "생활", "주거", "교통", "의료", "기타"].includes(body.shareKind) ? body.shareKind : "");
+    if (body.shareOwner !== undefined) properties[p.shareOwner] = sel(["라현", "시은", "반반"].includes(body.shareOwner) ? body.shareOwner : "반반");
+    if (body.sharePayer !== undefined) properties[p.sharePayer] = sel(body.sharePayer === "시은" ? "시은" : "");
+    if (isCreate) properties[p.shareAuthor] = { rich_text: [{ text: { content: "라현" } }] };
+  }
 
   return properties;
 }

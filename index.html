@@ -435,6 +435,11 @@
     .moneySummaryBox.waste,.moneySummaryBox.installment{cursor:pointer;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
     .moneySummaryBox.waste{background:#fff7df}
     .moneySummaryBox.installment{background:#d9ebf5}
+    .moneySummaryBox.share{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:8px;background:#ece4f6;cursor:pointer;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
+    .moneySummaryBox.share strong{margin-top:0;font-size:19px}
+    .shareTag{display:inline-flex;margin-left:4px;border:1px solid rgba(47,42,40,.45);border-radius:999px;padding:0 5px;background:#ece4f6;color:#6a4f8a;font-size:10px}
+    .shareCalc{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;margin:0 0 10px;padding:10px 12px;border:1.3px dashed var(--line);border-radius:14px;background:#faf6ff;font-size:13px}
+    .shareCalc b{font-weight:400;color:var(--sub);font-size:12px}.shareCalc span{text-align:right}
     .moneySummaryRow2 .moneySummaryBox strong{font-size:19px}
     .moneyStatus{margin:8px 2px 0;color:var(--sub);font-size:12px;line-height:1.45}
     .moneyMiniCal{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--grid);border:1.5px solid var(--cal-line);border-radius:20px;overflow:hidden}
@@ -1861,6 +1866,7 @@
           <button type="button" class="moneySummaryBox waste" data-money-filter="waste"><span>낭비</span><strong id="moneyWasteCount">0건</strong></button>
           <button type="button" class="moneySummaryBox installment" data-money-filter="installment"><span>할부</span><strong id="moneyInstallmentCount">0건</strong></button>
         </div>
+        <button type="button" class="moneySummaryBox share" id="moneyShareBox" data-money-filter="share" hidden><span>이번 달 공유 정산 <small id="moneyShareCount"></small></span><strong id="moneyShareNet">0</strong></button>
         <p class="moneyStatus" id="moneyStatus">가계부 데이터를 불러오는 중...</p>
         <input id="expenseDate" type="hidden"><input id="incomeDate" type="hidden">
       </article>
@@ -2225,6 +2231,10 @@
           <div class="row2"><div class="field" style="order:2"><label>금액</label><div class="moneyAmountControl"><input id="moneyEntryAmount" inputmode="decimal" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required placeholder="12000"><button class="moneyCalcOpenBtn" id="openMoneyCalc" type="button" aria-label="계산기 열기" title="계산기"><img class="calcIconImg" src="./icons/calc-icon.png" alt=""></button></div></div><div class="field" style="order:1"><label>날짜</label><input id="moneyEntryDate" type="date" readonly required></div></div>
           <div class="row2"><div class="field"><label>분류</label><select id="moneyEntrySubject"></select></div><div class="field"><label id="moneyCardLabel">결제수단</label><select id="moneyEntryCard"></select></div></div>
           <div class="field moneyIncomeOnly" hidden><label>기타</label><input id="moneyEntryMemo" placeholder="수입 메모"></div>
+          <div class="moneyShareOnly" hidden>
+            <div class="row2"><div class="field"><label>낸 사람</label><select id="moneySharePayer"><option value="라현">라현</option><option value="시은">시은</option></select></div><div class="field"><label>누구 몫</label><select id="moneyShareOwner"><option value="반반">반반</option><option value="라현">라현</option><option value="시은">시은</option></select></div></div>
+            <div class="row2"><div class="field"><label>공유 분류</label><select id="moneyShareKind"><option value="">선택 안 함</option><option>식비</option><option>생활</option><option>주거</option><option>교통</option><option>의료</option><option>기타</option></select></div><div class="field"><label>장소</label><input id="moneySharePlace" maxlength="200" autocomplete="off" placeholder="예: 이마트"></div></div>
+          </div>
           <div class="moneyCheckRow moneyExpenseOnly">
             <label class="typeChip"><input type="checkbox" id="moneyEntryWaste"> 낭비</label>
             <label class="typeChip" id="moneyInstallmentRow" style="justify-content:flex-start">
@@ -6291,7 +6301,7 @@
       let lastMoneySubmitAt=0;
       let moneySubjectTouched=false;
       let moneyCardTouched=false;
-      const MONEY_EXPENSE_CATEGORIES=['식비','간식','장비','카페','편의점','데이트','교통비','문화생활비','오락','쇼핑','쇼핑(기기)','쇼핑(의류)','쇼핑(화장품)','미용','친목','주거비','통신비','보험료','구독료','의료비','주유비','저축','투자','경조사비','교육비','기부금','숙박비','여행','공과금','기타','카드대금','확인','이체','법인카드'];
+      const MONEY_EXPENSE_CATEGORIES=['식비','간식','장비','카페','편의점','데이트','교통비','문화생활비','오락','쇼핑','쇼핑(기기)','쇼핑(의류)','쇼핑(화장품)','미용','친목','주거비','통신비','보험료','구독료','의료비','주유비','저축','투자','경조사비','교육비','기부금','숙박비','여행','공과금','기타','카드대금','확인','이체','법인카드','공유'];
       const FIXED_COST_CATEGORIES=['보험료','구독료'];
       const MONEY_INCOME_CATEGORIES=['월급','수당','시간외','배당금','이자','M','부수입','이체','법인카드','출장','기타'];
       const MONEY_CARDS=['토스뱅크','국민은행','국민카드','돼지카드','카카오뱅크','카카오페이','삼성카드','롯데카드','법인카드','주식','네이버페이','쿠팡','문화상품권'];
@@ -6452,6 +6462,7 @@
         const installmentCount=monthly.filter(r=>r.type==='expense'&&r.installmentGroup).length;
         $('#moneyInstallmentCount')&&( $('#moneyInstallmentCount').textContent=`${installmentCount}건`);
         renderMoneyCalendar(byDay);
+        renderShareSummary(monthly);
         renderMoneyRecords(monthly);
         if($('#moneyStatsSheet')&&!$('#moneyStatsSheet').hidden)renderMoneyStats(currentMoneyStatsType);
       }
@@ -6466,6 +6477,54 @@
         }
       }
 
+      // ── 공유 지출 정산 (공유 앱 서버와 같은 규칙) ──
+      // 반반은 둘이 나누고, 나누어떨어지지 않는 1원은 낸 사람이 부담. 받을/줄 돈 = 낸 돈 - 부담할 돈.
+      function shareEsc(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+      function isShareRecord(r){return r.type==='expense'&&r.category==='공유'}
+      function shareSettle(records){
+        const paid={라현:0,시은:0}, burden={라현:0,시은:0};
+        records.filter(isShareRecord).forEach(r=>{
+          const a=Math.round(Number(r.amount||0));const payer=r.sharePayer==='시은'?'시은':'라현';const owner=['라현','시은'].includes(r.shareOwner)?r.shareOwner:'반반';
+          paid[payer]+=a;
+          if(owner==='반반'){const other=payer==='라현'?'시은':'라현';const half=Math.floor(a/2);burden[other]+=half;burden[payer]+=a-half}
+          else burden[owner]+=a;
+        });
+        return {paid,burden,net:paid.라현-burden.라현};
+      }
+      function shareNetText(net){return net>0?`시은에게 받을 돈 ${won(net)}원`:net<0?`시은에게 줄 돈 ${won(-net)}원`:'정산할 돈 없음'}
+      function shareMetaText(r){return [r.shareKind,r.place,(r.sharePayer==='시은'?'시은':'라현')+' 냄',r.shareOwner||'반반'].filter(Boolean).join(' · ')}
+      function renderShareSummary(monthly){
+        const box=$('#moneyShareBox');if(!box)return;
+        const shared=monthly.filter(isShareRecord);
+        box.hidden=!shared.length;if(!shared.length)return;
+        const {net}=shareSettle(shared);
+        $('#moneyShareCount').textContent=`${shared.length}건`;
+        $('#moneyShareNet').textContent=shareNetText(net);
+      }
+      function showShareDetail(){
+        const monthly=moneyRecords.filter(r=>sameMonth(r.date));
+        const records=monthly.filter(isShareRecord).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+        const s=shareSettle(records);const total=records.reduce((a,b)=>a+Number(b.amount||0),0);
+        $('#moneyCategorySheetTitle').textContent=`${moneyTitle()} 공유 정산`;
+        $('#moneyCategorySheetCount').textContent=`총 ${records.length}건 · ${won(total)}원`;
+        $('#moneyCategorySheetTotal').textContent=shareNetText(s.net);
+        const calc=`<div class="shareCalc"><b></b><b>낸 돈</b><b>부담할 돈</b>${['라현','시은'].map(n=>`<strong>${n}</strong><span>${won(s.paid[n])}</span><span>${won(s.burden[n])}</span>`).join('')}</div>`;
+        const rows=records.map(r=>`<div class="moneyStatsRow" style="grid-template-columns:1fr auto auto" data-share-edit="${r.id}"><span><strong>${shareEsc(r.title||'(제목 없음)')}</strong><small>${r.date||''} · ${shareEsc(shareMetaText(r))}</small></span><span class="amount expense">-${won(r.amount)}</span>${r.url?`<a class="goLink" href="${r.url}" target="_blank" rel="noopener noreferrer" aria-label="Notion 바로가기">↗</a>`:'<span class="goLink disabled">↗</span>'}</div>`).join('');
+        $('#moneyCategorySheetList').innerHTML=calc+(rows||'<p class="moneyEmpty">공유 지출이 없어요.</p>');
+        $('#moneyCategorySheet').hidden=false;
+      }
+      function syncMoneyShareFields(){
+        const wrap=$('.moneyShareOnly');if(!wrap)return;
+        const isExpense=(editingMoneyRecord?editingMoneyRecord.type:currentMoneyType)!=='income';
+        wrap.hidden=!(isExpense&&$('#moneyEntrySubject')?.value==='공유');
+      }
+      function fillMoneyShareFields(r){
+        setSelectValue($('#moneySharePayer'),r&&r.sharePayer==='시은'?'시은':'라현');
+        setSelectValue($('#moneyShareOwner'),r&&['라현','시은'].includes(r.shareOwner)?r.shareOwner:'반반');
+        setSelectValue($('#moneyShareKind'),(r&&r.shareKind)||'');
+        $('#moneySharePlace')&&($('#moneySharePlace').value=(r&&r.place)||'');
+        syncMoneyShareFields();
+      }
       function isFixedCostRecord(r){return r.type==='expense'&&!r.installmentGroup&&FIXED_COST_CATEGORIES.includes(r.category)}
       function renderMoneyRecords(monthly){
         const list=$('#moneyRecordList'), head=$('#moneyRecordTitle'), clear=$('#moneyClearFilter'), totalsEl=$('#moneyRecordTotals');if(!list)return;
@@ -6493,7 +6552,7 @@
         if(!sorted.length){list.innerHTML='<li><p class="moneyEmpty">표시할 기록이 없어요.</p></li>';return}
         list.innerHTML=sorted.map(r=>{
           const isFixed=isFixedCostRecord(r);
-          return `<li class="moneyRecordItem" data-money-edit="${r.id}" data-money-type="${r.type}" title="클릭해서 수정"><span><strong>${r.installmentGroup?`<button class="installmentBadge" type="button" data-installment-group="${r.installmentGroup}" title="할부 일정 보기">💡</button> `:''}${r.title||'(제목 없음)'}</strong><small>${r.date||''} · ${r.type==='income'?'수입':'지출'} · ${r.category||r.subject||'분류 없음'}${r.card?' · '+r.card:''}${r.installmentGroup?'<span class="installmentTag">할부</span>':''}${isFixed?'<span class="recurringTag">고정비</span>':''}${r.waste?'<span class="wasteTag">Waste</span>':''}</small></span><span class="amount ${r.type==='income'?'income':'expense'}">${amountText(r)}</span>${r.url?`<a class="goLink" href="${r.url}" target="_blank" rel="noopener noreferrer" aria-label="Notion 바로가기">↗</a>`:'<span class="goLink disabled">↗</span>'}</li>`;
+          return `<li class="moneyRecordItem" data-money-edit="${r.id}" data-money-type="${r.type}" title="클릭해서 수정"><span><strong>${r.installmentGroup?`<button class="installmentBadge" type="button" data-installment-group="${r.installmentGroup}" title="할부 일정 보기">💡</button> `:''}${r.title||'(제목 없음)'}</strong><small>${r.date||''} · ${r.type==='income'?'수입':'지출'} · ${r.category||r.subject||'분류 없음'}${r.card?' · '+r.card:''}${r.installmentGroup?'<span class="installmentTag">할부</span>':''}${isFixed?'<span class="recurringTag">고정비</span>':''}${r.waste?'<span class="wasteTag">Waste</span>':''}${isShareRecord(r)?`<span class="shareTag">${shareEsc(shareMetaText(r))}</span>`:''}</small></span><span class="amount ${r.type==='income'?'income':'expense'}">${amountText(r)}</span>${r.url?`<a class="goLink" href="${r.url}" target="_blank" rel="noopener noreferrer" aria-label="Notion 바로가기">↗</a>`:'<span class="goLink disabled">↗</span>'}</li>`;
         }).join('');
       }
       async function showInstallmentSchedule(groupId){
@@ -6941,6 +7000,7 @@
         $('#moneyEntryWaste')&&( $('#moneyEntryWaste').checked=false);
         $('#moneyEntryDone')&&( $('#moneyEntryDone').checked=true);
         resetMoneyInstallmentInputs();
+        fillMoneyShareFields(null);
         const status=$('#moneyEntryStatus');if(status)status.textContent='저장 후 현재 월 가계부가 자동으로 갱신됩니다.';
       }
       function openMoneyEdit(record){
@@ -6960,6 +7020,7 @@
         $('#moneyEntryWaste')&&( $('#moneyEntryWaste').checked=!!record.waste);
         $('#moneyEntryDone')&&( $('#moneyEntryDone').checked=record.done!==false);
         resetMoneyInstallmentInputs();
+        fillMoneyShareFields(record);
         $('#moneyInstallmentRow')&&($('#moneyInstallmentRow').hidden=!!record.installmentGroup);
         const status=$('#moneyEntryStatus');if(status)status.textContent=record.installmentGroup?'할부로 나눠 기록된 항목이에요. 이 달만 수정하거나, 할부 전체를 삭제할 수 있어요.':'수정 후 Notion에 반영됩니다. "할부"를 체크하면 이 기록을 할부로 바꿀 수 있어요.';
         updateMoneyHistoryButton(record);
@@ -6995,6 +7056,7 @@
         const lab=$('#moneyCardLabel');if(lab)lab.textContent=isIncome?'입금계좌':'결제수단';
         fillMoneySelect($('#moneyEntrySubject'),isIncome?MONEY_INCOME_CATEGORIES:MONEY_EXPENSE_CATEGORIES,'분류 선택');
         fillMoneySelect($('#moneyEntryCard'),MONEY_CARDS,isIncome?'계좌 선택':'카드 선택');
+        syncMoneyShareFields();
       }
       function moneySubmitKey(saveType,body,method){
         return [
@@ -7008,7 +7070,8 @@
           body.card||'',
           body.memo||'',
           body.done?'1':'0',
-          body.waste?'1':'0'
+          body.waste?'1':'0',
+          body.sharePayer||'',body.shareOwner||'',body.shareKind||'',body.place||''
         ].join('|');
       }
       function setMoneySaving(flag){
@@ -7039,6 +7102,12 @@
           done:$('#moneyEntryDone')?.checked!==false,
           waste:!!$('#moneyEntryWaste')?.checked
         };
+        if(saveType==='expense'&&body.category==='공유'){
+          body.sharePayer=$('#moneySharePayer')?.value||'라현';
+          body.shareOwner=$('#moneyShareOwner')?.value||'반반';
+          body.shareKind=$('#moneyShareKind')?.value||'';
+          body.place=$('#moneySharePlace')?.value.trim()||'';
+        }
         if(!body.title||!body.date||!body.amount){const s=$('#moneyEntryStatus');if(s)s.textContent='내용, 날짜, 금액을 입력해줘.';return}
         const isConvertingToInstallment=!!(editingMoneyRecord&&!editingMoneyRecord.installmentGroup);
         const isInstallment=saveType==='expense'&&!!$('#moneyEntryInstallment')?.checked&&!(editingMoneyRecord&&editingMoneyRecord.installmentGroup);
@@ -7050,6 +7119,7 @@
         const path=isInstallment?'/api/money/expense/installment':(saveType==='income'?'/api/money/income':'/api/money/expense');
         const method=isInstallment?'POST':(editingMoneyRecord?'PATCH':'POST');
         const submitBody=isInstallment?{title:body.title,date:body.date,totalAmount:body.amount,months,category:body.category,card:body.card,waste:body.waste}:body;
+        if(isInstallment&&body.category==='공유'){const s=$('#moneyEntryStatus');if(s)s.textContent='공유 지출은 할부로 나눌 수 없어요.';return}
         const submitKey=moneySubmitKey(saveType,body,method)+(isInstallment?`|inst${months}`:'');
         const now=Date.now();
         if(method==='POST'&&!isInstallment&&submitKey===lastMoneySubmitKey&&now-lastMoneySubmitAt<6000){
@@ -7200,7 +7270,7 @@
         updateMoneyYearBubble();
       });
       $$('.moneyRecordFilterBtn').forEach(btn=>btn.addEventListener('click',()=>{moneyRecordTypeFilter=btn.dataset.filterType;renderMoneyRecords(moneyRecords.filter(r=>sameMonth(r.date)))}));
-      $$('[data-money-filter]').forEach(btn=>btn.addEventListener('click',()=>showMoneyCategoryDetail(btn.dataset.moneyFilter)));
+      $$('[data-money-filter]').forEach(btn=>btn.addEventListener('click',()=>btn.dataset.moneyFilter==='share'?showShareDetail():showMoneyCategoryDetail(btn.dataset.moneyFilter)));
       $('#closeMoneyCategorySheet')?.addEventListener('click',()=>{const s=$('#moneyCategorySheet');if(s)s.hidden=true});
       const moneyCategorySheetBg=$('#moneyCategorySheet');if(moneyCategorySheetBg)moneyCategorySheetBg.addEventListener('click',e=>{if(e.target===moneyCategorySheetBg)moneyCategorySheetBg.hidden=true});
       $('#moneyMonthTitle')?.addEventListener('click',()=>{window.scrollTo({top:0,behavior:'smooth'});});
@@ -7230,7 +7300,12 @@
       $('#moneyEntryTitle')?.addEventListener('input',()=>applyMoneySuggestion());
       $('#moneyEntryAmount')?.addEventListener('blur',formatAmountInput);
       $('#moneyEntryAmount')?.addEventListener('focus',normalizeAmountInputBeforeCalc);
-      $('#moneyEntrySubject')?.addEventListener('change',()=>{moneySubjectTouched=true});
+      $('#moneyEntrySubject')?.addEventListener('change',()=>{moneySubjectTouched=true;syncMoneyShareFields()});
+      $('#moneyCategorySheetList')?.addEventListener('click',e=>{
+        if(e.target.closest('a'))return;const row=e.target.closest('[data-share-edit]');if(!row)return;
+        const rec=moneyRecords.find(r=>r.id===row.dataset.shareEdit);if(!rec)return;
+        $('#moneyCategorySheet').hidden=true;openMoneyEdit(rec);
+      });
       $('#moneyEntryCard')?.addEventListener('change',()=>{moneyCardTouched=true});
       $('#moneyEntryForm')?.addEventListener('submit',saveMoneyEntry);
       $('#moneySaveContinue')?.addEventListener('click',()=>saveMoneyEntry(null,true));
