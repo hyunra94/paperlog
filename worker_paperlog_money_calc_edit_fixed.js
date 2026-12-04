@@ -2496,6 +2496,16 @@ async function fetchMapleSchedulerState(charName) {
   };
 }
 
+// 합계에 넣을 내 몫: 공유 지출은 반반이면 절반(남는 1원은 낸 사람), 시은 몫이면 0, 라현 몫이면 전부
+function myShareAmount(r) {
+  const a = Number((r && r.amount) || 0);
+  if (!r || r.type === "income" || r.category !== "공유") return a;
+  if (r.shareOwner === "시은") return 0;
+  if (r.shareOwner === "라현") return a;
+  const n = Math.round(a), half = Math.floor(n / 2);
+  return r.sharePayer === "시은" ? half : n - half;
+}
+
 async function getWidgetSummary(request, env) {
   const todayKey = kstTodayKey();
   const weekInfo = currentBossWeekInfo();
@@ -2606,9 +2616,9 @@ async function getAndroidWidgetData(request, env) {
   // 가계부: 이번 달 합계, 오늘 쓴 돈, 많이 쓴 분류 3개
   const exp = (ok(expenseRecords) ? expenseRecords : []).filter((r) => r.date && r.date >= month.from && r.date <= month.to);
   const inc = (ok(incomeRecords) ? incomeRecords : []).filter((r) => r.date && r.date >= month.from && r.date <= month.to);
-  const sum = (list) => list.reduce((a, r) => a + Number(r.amount || 0), 0);
+  const sum = (list) => list.reduce((a, r) => a + myShareAmount(r), 0);
   const byCat = {};
-  exp.forEach((r) => { const k = r.category || "기타"; byCat[k] = (byCat[k] || 0) + Number(r.amount || 0); });
+  exp.forEach((r) => { const k = r.category || "기타"; byCat[k] = (byCat[k] || 0) + myShareAmount(r); });
   const topCategories = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, amount]) => ({ name, amount }));
 
   // 보스: 앱 보스 탭과 같은 규칙(득템 캐릭터 제외, 메이린은 결정석 아님, 파티 인원으로 나눔)
@@ -2706,15 +2716,7 @@ async function getMoney(request, env) {
     });
 
   const income = incomeRecords.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-  // 공유 지출은 내 몫만: 반반이면 절반(남는 1원은 낸 사람), 시은 몫이면 0
-  const myAmount = r => {
-    const a = Number(r.amount || 0);
-    if (r.category !== "공유") return a;
-    if (r.shareOwner === "시은") return 0;
-    if (r.shareOwner === "라현") return a;
-    const n = Math.round(a), half = Math.floor(n / 2);
-    return r.sharePayer === "시은" ? half : n - half;
-  };
+  const myAmount = myShareAmount;
   const expense = expenseRecords.reduce((sum, r) => sum + myAmount(r), 0);
   const waste = expenseRecords.filter(r => r.waste).reduce((sum, r) => sum + myAmount(r), 0);
 
