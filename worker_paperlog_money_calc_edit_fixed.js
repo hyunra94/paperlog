@@ -48,7 +48,7 @@ export default {
             "PATCH /api/as",
             "/api/health",
             "POST /api/health",
-            "/api/maple-homework",
+            "/api/maple-log",
             "/api/calendar",
             "POST /api/content-check",
             "/api/todo",
@@ -91,9 +91,9 @@ export default {
         return json({ ok: true, record }, 200, cors);
       }
 
-      if (url.pathname === "/api/maple-homework" && request.method === "GET") {
-        const characters = await getMapleHomework(env);
-        return json({ ok: true, characters }, 200, cors);
+      if (url.pathname === "/api/maple-log" && request.method === "GET") {
+        const days = await getMapleLog(env);
+        return json({ ok: true, days }, 200, cors);
       }
 
       if (url.pathname === "/api/health" && request.method === "GET") {
@@ -1250,31 +1250,23 @@ function mapHealthPage(page, env) {
 }
 
 /* =========================
-   메이플 기록장 숙제 현황 (읽기 전용)
-   - 메이플 기록장(PC 프로그램)이 'Maple 숙제 현황' 표에 캐릭터마다 한 장씩 JSON을 덮어쓴다.
-   - 여기서는 그 JSON을 그대로 돌려주고, 완료 여부는 앱이 오늘 날짜 기준으로 판단한다.
+   메이플 기록장 지난 기록·사냥 기록 (읽기 전용)
+   - 메이플 기록장(PC 프로그램)이 'Maple 지난 기록' 표에 하루 한 장씩 그날 기록 JSON을 덮어쓴다.
+   - 여기서는 날짜 내림차순으로 그대로 돌려준다.
 ========================= */
-async function getMapleHomework(env) {
+async function getMapleLog(env) {
   if (!env.NOTION_MAPLE_HW_DB_ID) throw new Error("NOTION_MAPLE_HW_DB_ID is not configured");
-  const rows = [];
-  let cursor;
-  do {
-    const body = { page_size: 100 };
-    if (cursor) body.start_cursor = cursor;
-    const data = await notionQuery(env, env.NOTION_MAPLE_HW_DB_ID, body);
-    rows.push(...(data.results || []));
-    cursor = data.has_more ? data.next_cursor : null;
-  } while (cursor);
+  const data = await notionQuery(env, env.NOTION_MAPLE_HW_DB_ID, {});
   const out = [];
-  for (const page of rows) {
+  for (const page of data.results || []) {
     const props = page.properties || {};
     const raw = (props["데이터"]?.rich_text || []).map(t => t.plain_text || "").join("");
-    let data = null;
-    try { data = JSON.parse(raw); } catch { data = null; }
-    if (!data || typeof data !== "object") continue;
-    out.push({ ...data, updatedAt: props["갱신"]?.date?.start || page.last_edited_time || "" });
+    let rec = null;
+    try { rec = JSON.parse(raw); } catch { rec = null; }
+    if (!rec || typeof rec !== "object" || !/^d{4}-d{2}-d{2}$/.test(rec.date || "")) continue;
+    out.push({ date: rec.date, rows: Array.isArray(rec.rows) ? rec.rows : [], hunts: Array.isArray(rec.hunts) ? rec.hunts : [], updatedAt: props["갱신"]?.date?.start || page.last_edited_time || "" });
   }
-  out.sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+  out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   return out;
 }
 

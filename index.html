@@ -1072,6 +1072,17 @@
     .mhwChip.part{background:linear-gradient(90deg,var(--purple) var(--pct,50%),#fff var(--pct,50%))}
     .mhwChip sup{font-size:9px;color:#7b6a9a}
     .mhwEmpty{margin:4px 0;color:var(--sub);font-size:13px}
+    .mgTabs{display:flex;gap:6px;margin:-2px 0 8px}
+    .mgWeekNav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 6px}.mgWeekNav b{font-family:'Gaegu';font-size:20px;font-weight:400}.mgWeekNav button{border:1.3px solid var(--line);border-radius:10px;background:var(--card);width:32px;height:30px}.mgWeekNav button:disabled{opacity:.35}
+    .mgStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}.mgStats div{border:1.3px solid var(--line);border-radius:12px;padding:6px 8px;background:rgba(255,255,255,.4)}.mgStats span{display:block;font-size:11px;color:var(--sub)}.mgStats b{font-family:'Gaegu';font-size:18px;font-weight:400;line-height:1.1}
+    .mgDay{border-top:1.5px dashed var(--grid);padding:8px 0 4px}.mgDay:first-of-type{border-top:0}
+    .mgDayHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}.mgDayHead b{font-family:'Gaegu';font-size:19px;font-weight:400}.mgDayHead small{color:var(--sub);font-size:11px}
+    .mgRow{display:grid;grid-template-columns:64px 1fr;gap:6px;padding:3px 0;align-items:start}.mgRow>strong{font-size:13px;font-weight:400;padding-top:2px;word-break:keep-all}
+    .mgChips{display:flex;flex-wrap:wrap;gap:4px}.mgChip{display:inline-flex;align-items:center;gap:3px;border:1px solid rgba(47,42,40,.3);border-radius:999px;padding:1px 7px;font-size:11.5px;background:#fff}
+    .mgChip.rg{background:#f3eefa}.mgChip.rg.exp{background:var(--purple);border-color:rgba(47,42,40,.45)}.mgChip.c{background:#e6f1e3}.mgChip.t{background:#fff4d6}.mgChip.b{background:#f9e1e1}.mgChip small{font-size:9.5px;color:#7b6a6a}
+    .mgBossNames{display:block;width:100%;font-size:11px;color:var(--sub);margin-top:1px}
+    .mgHunt{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;margin:3px 0 2px;padding:6px 8px;border-radius:10px;background:#eef5fa;font-size:12.5px}.mgHunt b{font-weight:400}.mgHunt small{color:var(--sub);font-size:11px}.mgHunt em{font-style:normal;margin-left:auto;font-family:'Gaegu';font-size:17px}
+    .mgCharPick{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
     /* 메소 가계부 */
     .mlSheetHeadActions{display:flex;align-items:center;gap:6px}
     .mlNav{display:grid;grid-template-columns:40px 1fr 40px;gap:8px;align-items:center;margin:2px 0 12px}
@@ -1910,7 +1921,7 @@
       <div class="bossTopBar">
         <button class="bossIndexBtn" id="bossIndexShortcuts" data-boss-view="shortcuts" type="button">메인</button>
         <button class="bossIndexBtn" id="bossIndexBoss" data-boss-view="boss" type="button">보스</button>
-        <button class="bossIndexBtn" id="bossIndexTodo" data-boss-view="todo" type="button">숙제</button>
+        <button class="bossIndexBtn" id="bossIndexTodo" data-boss-view="todo" type="button">기록</button>
       </div>
       <div class="bossMainBossWrap">
         <div class="bossViewPanel" data-boss-panel="shortcuts">
@@ -1926,10 +1937,10 @@
       </div>
       <div class="bossViewPanel" data-boss-panel="todo">
         <article class="card" id="mhwCard">
-          <div class="divTitle">숙제 현황 <small class="mhwWhen" id="mhwWhen"></small><button class="charEditBtn" id="mhwRefresh" type="button">새로고침</button></div>
-          <div class="mhwTools"><button type="button" class="mhwTool" id="mhwLeftOnly">남은 것만</button></div>
+          <div class="divTitle">메이플 기록 <small class="mhwWhen" id="mhwWhen"></small><button class="charEditBtn" id="mhwRefresh" type="button">새로고침</button></div>
+          <div class="mgTabs"><button type="button" class="mhwTool" data-mg-tab="log">지난 기록</button><button type="button" class="mhwTool" data-mg-tab="hunt">사냥 기록</button></div>
           <div id="mhwList"></div>
-          <p class="note">PC의 메이플 기록장에서 체크한 내용이에요. 기록장 설정의 ‘숙제 현황을 노션에 보내기’가 켜져 있어야 해요. 여기서는 보기만 해요.</p>
+          <p class="note">PC의 메이플 기록장에 쌓인 기록이에요. 고치는 건 기록장에서 해 주세요.</p>
         </article>
         <article class="card" hidden>
           <div class="divTitle">메할일<button class="charEditToggle" id="mapleTodoMenuToggle" type="button">⋯</button></div>
@@ -5138,87 +5149,90 @@
           b.classList.toggle('on',active);
         });
       }
-      // ── 메이플 기록장 숙제 현황 (노션 'Maple 숙제 현황', 읽기 전용) ──
-      const MHW_CACHE_KEY='paperLogMapleHomeworkV1', MHW_LEFT_KEY='paperLogMhwLeftOnly', MHW_OPEN_KEY='paperLogMhwOpen';
-      let mhwData=(()=>{try{return JSON.parse(localStorage.getItem(MHW_CACHE_KEY)||'null')}catch{return null}})();
-      let mhwLeftOnly=localStorage.getItem(MHW_LEFT_KEY)==='1', mhwLoading=false, mhwErr='';
-      let mhwOpen=(()=>{try{return JSON.parse(localStorage.getItem(MHW_OPEN_KEY)||'{}')}catch{return {}}})();
-      function mhwPeriod(r){
-        const d=new Date();const ws=dow=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()-dow+7)%7));return key(x)};
-        if(r==='weekly'||r==='weekly-thu')return ws(4);
-        if(r==='weekly-mon')return ws(1);
-        if(r==='monthly')return key(d).slice(0,7);
-        return key(d);
+      // ── 메이플 기록장 지난 기록·사냥 기록 (노션 'Maple 지난 기록', 읽기 전용) ──
+      const MG_CACHE_KEY='paperLogMapleLogV1', MG_TAB_KEY='paperLogMapleLogTab';
+      let mgDays=(()=>{try{const v=JSON.parse(localStorage.getItem(MG_CACHE_KEY)||'null');return Array.isArray(v)?v:[]}catch{return []}})();
+      let mgTab=localStorage.getItem(MG_TAB_KEY)==='hunt'?'hunt':'log', mgLoading=false, mgErr='', mgWeek='', mgHuntChar='';
+      const MG_SHORT={'소멸의 여로':'여로','츄츄 아일랜드':'츄츄','레헬른':'레헬','아르카나':'아르카','모라스':'모라','에스페라':'에스','문브릿지':'문브','고통의 미궁':'미궁','리멘':'리멘','세르니움':'세르','아르크스':'아르크','오디움':'오디','도원경':'도원','아르테리아':'아르테','카르시온':'카르','탈라하트':'탈라','기어드락':'기어'};
+      const MG_TASK_SHORT={'길드 지하 수로':'수로','몬스터파크 익스트림':'익스트림','앵글러 컴퍼니':'앵글러','무릉도장':'무릉'};
+      function mgMeso(n){n=Number(n)||0;if(!n)return '0';const e=n/1e8;if(e>=1)return (e>=100?Math.round(e):Math.round(e*100)/100)+'억';return Math.round(n/1e4).toLocaleString()+'만'}
+      function mgMin(m){m=Number(m)||0;const h=Math.floor(m/60),r=m%60;return h?(r?`${h}시간 ${r}분`:`${h}시간`):`${r}분`}
+      function mgDate(dk){const d=new Date(dk+'T00:00:00');return `${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`}
+      function mgWeekOf(dk){const d=new Date(dk+'T00:00:00');d.setDate(d.getDate()-((d.getDay()-4+7)%7));return key(d)}
+      function mgShift(dk,n){const d=new Date(dk+'T00:00:00');d.setDate(d.getDate()+n);return key(d)}
+      const mgE=v=>escapeHTML(String(v??'')).replace(/"/g,'&quot;');
+      function mgRowStats(r){const bosses=r.bosses||[];return {q:(r.regions||[]).length,t:(r.tasks||[]).length+Object.values(r.counts||{}).reduce((a,n)=>a+(Number(n)||0),0),b:bosses.length,meso:bosses.reduce((a,b)=>a+(Number(b.m)||0),0)}}
+      function mgDayStats(d){const o={q:0,t:0,b:0,meso:0,hmin:0,hmeso:0};(d.rows||[]).forEach(r=>{const x=mgRowStats(r);o.q+=x.q;o.t+=x.t;o.b+=x.b;o.meso+=x.meso});(d.hunts||[]).forEach(h=>{o.hmin+=Number(h.min)||0;o.hmeso+=Number(h.meso)||0});return o}
+      function mgHuntHtml(h,withDate=false){
+        const perH=h.min>0&&h.meso?mgMeso(h.meso/h.min*60)+'/시간':'';
+        const bits=[h.frag?`조각 ${Number(h.frag).toLocaleString()}`:'',h.exp?`+${h.exp}%`:'',perH].filter(Boolean).join(' · ');
+        return `<div class="mgHunt"><b>${withDate?mgE(mgDate(h.date))+' · ':''}${mgE(h.name)} · ${mgE(h.map)}</b><small>${mgMin(h.min)}${bits?' · '+mgE(bits):''}${h.memo?' · '+mgE(h.memo):''}</small><em>${h.meso?mgMeso(h.meso):''}</em></div>`;
       }
-      const mhwDone=x=>!!x.p&&x.p===mhwPeriod(x.r);
-      function mhwWhenText(iso){
-        if(!iso)return '';const t=new Date(iso);if(isNaN(t))return '';
-        const min=Math.round((Date.now()-t)/60000);
-        if(min<1)return '방금 갱신';if(min<60)return `${min}분 전 갱신`;
-        if(key(t)===key(new Date()))return `오늘 ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} 갱신`;
-        return `${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} 갱신`;
+      function mgRowHtml(r){
+        const chips=[];
+        (r.regions||[]).forEach(x=>{const exp=String(x).endsWith('*');const n=String(x).replace('*','');chips.push(`<span class="mgChip rg${exp?' exp':''}">${mgE(MG_SHORT[n]||n)}</span>`)});
+        Object.entries(r.counts||{}).forEach(([k,n])=>chips.push(`<span class="mgChip c">${mgE(k.replace('몬스터파크','몬파'))} ${n}</span>`));
+        (r.tasks||[]).forEach(x=>{const b=(r.bonus||{})[x];chips.push(`<span class="mgChip t">${mgE(MG_TASK_SHORT[x]||x)}${b?`<small>${mgE(String(b).replace('솔 에르다','에르다'))}</small>`:''}</span>`)});
+        const bosses=r.bosses||[];
+        if(bosses.length)chips.push(`<span class="mgChip b">보스 ${bosses.length}<small>${mgMeso(bosses.reduce((a,b)=>a+(Number(b.m)||0),0))}</small></span><span class="mgBossNames">${mgE(bosses.map(b=>b.n+(b.p>1?` ${b.p}인`:'')).join(', '))}</span>`);
+        return `<div class="mgRow"><strong>${mgE(r.name)}</strong><div class="mgChips">${chips.join('')}</div></div>`;
       }
-      function mhwChar(c){
-        const tasks=c.tasks||[], counts=c.counts||[], extra=c.extra||[], bosses=c.bosses||[];
-        const regions=tasks.filter(t=>t.g&&t.r==='daily');
-        const dailyTasks=tasks.filter(t=>!t.g&&t.r==='daily');
-        const weeklyTasks=[...tasks.filter(t=>t.r!=='daily'),...extra];
-        const cnt=x=>mhwDone(x)?Number(x.c)||0:0;
-        const dailyCounts=counts.filter(x=>x.r==='daily'), weeklyCounts=counts.filter(x=>x.r!=='daily');
-        const dDone=regions.filter(mhwDone).length+dailyTasks.filter(mhwDone).length+dailyCounts.filter(x=>cnt(x)>=x.m).length;
-        const dTotal=regions.length+dailyTasks.length+dailyCounts.length;
-        const wDone=weeklyTasks.filter(mhwDone).length+weeklyCounts.filter(x=>cnt(x)>=x.m).length;
-        const wTotal=weeklyTasks.length+weeklyCounts.length;
-        const bDone=bosses.filter(mhwDone).length;
-        const allDone=dDone===dTotal&&wDone===wTotal&&bDone===bosses.length;
-        const chip=(name,done,extraCls='',sup='')=>`<span class="mhwChip${done?' done':''}${extraCls}">${escapeHTML(name)}${sup}</span>`;
-        const countChip=x=>{const n=cnt(x),m=Number(x.m)||1;const cls=n>=m?' done':n>0?' part':'';return `<span class="mhwChip${cls}" style="--pct:${Math.round(n/m*100)}%">${escapeHTML(x.n)} ${n}/${m}</span>`};
-        const left=x=>!mhwDone(x);
-        const showR=mhwLeftOnly?regions.filter(left):regions, showD=mhwLeftOnly?dailyTasks.filter(left):dailyTasks;
-        const showDC=mhwLeftOnly?dailyCounts.filter(x=>cnt(x)<x.m):dailyCounts;
-        const showW=mhwLeftOnly?weeklyTasks.filter(left):weeklyTasks, showWC=mhwLeftOnly?weeklyCounts.filter(x=>cnt(x)<x.m):weeklyCounts;
-        const dailyHtml=[...showR.map(t=>chip(String(t.n).replace(/ 일퀘$/,''),mhwDone(t),'',t.x&&t.x===mhwPeriod('daily')?'<sup>EXP</sup>':'')),...showD.map(t=>chip(t.n,mhwDone(t))),...showDC.map(countChip)].join('');
-        const weeklyHtml=[...showW.map(t=>chip(t.n,mhwDone(t))),...showWC.map(countChip)].join('');
-        const id=c.name||'';const open=mhwOpen[id]!==undefined?mhwOpen[id]:!allDone;
-        const meta=[c.level?'Lv.'+c.level:'',c.job].filter(Boolean).join(' ');
-        const prog=[dTotal?`일일 <b>${dDone}/${dTotal}</b>`:'',wTotal?`주간 <b>${wDone}/${wTotal}</b>`:'',bosses.length?`보스 <b>${bDone}/${bosses.length}</b>`:''].filter(Boolean).join(' · ');
-        const body=open?((dailyHtml?`<div class="mhwSec"><i>일일</i>${dailyHtml}</div>`:'')+(weeklyHtml?`<div class="mhwSec"><i>주간</i>${weeklyHtml}</div>`:'')||`<p class="mhwEmpty">${mhwLeftOnly?'남은 숙제 없어요':'숙제가 없어요'}</p>`):'';
-        return {html:`<div class="mhwChar${allDone?' allDone':''}"><button type="button" class="mhwHead" data-mhw-char="${escapeHTML(id).replace(/"/g,'&quot;')}"><strong>${escapeHTML(c.name||'')}</strong><small>${escapeHTML(meta)}</small><span class="mhwProg">${prog||'숙제 없음'}</span></button>${body}</div>`,allDone};
+      function mgStatsHtml(items){return `<div class="mgStats">${items.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`}
+      function renderMgLog(){
+        const today=key(new Date());
+        const latest=mgDays.length?mgDays[0].date:today;
+        if(!mgWeek)mgWeek=mgWeekOf(latest);
+        const end=mgShift(mgWeek,6);
+        const days=mgDays.filter(d=>d.date>=mgWeek&&d.date<=end);
+        const oldest=mgDays.length?mgWeekOf(mgDays[mgDays.length-1].date):mgWeek;
+        const tot={q:0,t:0,b:0,meso:0,hmin:0,hmeso:0};days.forEach(d=>{const x=mgDayStats(d);Object.keys(tot).forEach(k=>tot[k]+=x[k])});
+        const nav=`<div class="mgWeekNav"><button type="button" data-mg-week="-7" ${mgWeek<=oldest?'disabled':''} aria-label="이전 주">‹</button><b>${mgDate(mgWeek)} ~ ${mgDate(end)}</b><button type="button" data-mg-week="7" ${mgWeek>=mgWeekOf(today)?'disabled':''} aria-label="다음 주">›</button></div>`;
+        const stats=mgStatsHtml([['일퀘',tot.q+'곳'],['숙제',tot.t+'회'],['보스',tot.b?`${tot.b} · ${mgMeso(tot.meso)}`:'-'],['사냥',tot.hmin?`${mgMin(tot.hmin)}`:'-']]);
+        const body=days.length?days.map(d=>{const x=mgDayStats(d);const sub=[x.q?`일퀘 ${x.q}`:'',x.b?`보스 ${x.b} · ${mgMeso(x.meso)}`:'',x.hmin?`사냥 ${mgMin(x.hmin)}`:''].filter(Boolean).join(' · ');return `<div class="mgDay"><div class="mgDayHead"><b>${mgDate(d.date)}${d.date===today?' · 오늘':''}</b><small>${mgE(sub)}</small></div>${(d.rows||[]).map(mgRowHtml).join('')}${(d.hunts||[]).map(h=>mgHuntHtml(h)).join('')}</div>`}).join(''):'<p class="mhwEmpty">이 주에는 기록이 없어요.</p>';
+        return nav+stats+body;
       }
-      function renderMapleHomework(){
+      function renderMgHunt(){
+        const all=[];mgDays.forEach(d=>(d.hunts||[]).forEach(h=>all.push({...h,date:d.date})));
+        if(!all.length)return '<p class="mhwEmpty">아직 사냥 기록이 없어요.</p>';
+        const names=[...new Set(all.map(h=>h.name))];
+        if(mgHuntChar&&!names.includes(mgHuntChar))mgHuntChar='';
+        const list=mgHuntChar?all.filter(h=>h.name===mgHuntChar):all;
+        const min=list.reduce((a,h)=>a+(Number(h.min)||0),0), meso=list.reduce((a,h)=>a+(Number(h.meso)||0),0), frag=list.reduce((a,h)=>a+(Number(h.frag)||0),0);
+        const pick=names.length>1?`<div class="mgCharPick"><button type="button" class="mhwTool${mgHuntChar?'':' on'}" data-mg-char="">전체</button>${names.map(n=>`<button type="button" class="mhwTool${mgHuntChar===n?' on':''}" data-mg-char="${mgE(n)}">${mgE(n)}</button>`).join('')}</div>`:'';
+        const stats=mgStatsHtml([['횟수',list.length+'번'],['시간',mgMin(min)],['메소',mgMeso(meso)],['시간당',min?mgMeso(meso/min*60):'-']]);
+        return pick+stats+(frag?`<p class="mhwEmpty" style="margin:-2px 0 6px">조각 합계 ${frag.toLocaleString()}개</p>`:'')+list.map(h=>mgHuntHtml(h,true)).join('');
+      }
+      function renderMapleLog(){
         const list=$('#mhwList');if(!list)return;
-        $('#mhwLeftOnly')?.classList.toggle('on',mhwLeftOnly);
-        const chars=(mhwData&&mhwData.characters)||[];
-        const newest=chars.map(c=>c.updatedAt).filter(Boolean).sort().pop();
-        $('#mhwWhen')&&($('#mhwWhen').textContent=mhwLoading?'불러오는 중...':mhwWhenText(newest));
-        if(!chars.length){list.innerHTML=`<p class="mhwEmpty">${mhwErr?'불러오지 못했어요: '+escapeHTML(mhwErr):mhwLoading?'불러오는 중...':'아직 기록장에서 보낸 내용이 없어요.'}</p>`;return}
-        const rows=chars.map(mhwChar);
-        list.innerHTML=(mhwErr?`<p class="mhwEmpty">새로 불러오지 못했어요: ${escapeHTML(mhwErr)}</p>`:'')+rows.map(r=>r.html).join('');
+        $$('[data-mg-tab]').forEach(b=>b.classList.toggle('on',b.dataset.mgTab===mgTab));
+        const newest=mgDays.map(d=>d.updatedAt).filter(Boolean).sort().pop();
+        $('#mhwWhen')&&($('#mhwWhen').textContent=mgLoading?'불러오는 중...':(newest?mgWhenText(newest):''));
+        if(!mgDays.length){list.innerHTML=`<p class="mhwEmpty">${mgErr?'불러오지 못했어요: '+mgE(mgErr):mgLoading?'불러오는 중...':'아직 기록장에서 보낸 기록이 없어요.'}</p>`;return}
+        list.innerHTML=(mgErr?`<p class="mhwEmpty">새로 불러오지 못했어요: ${mgE(mgErr)}</p>`:'')+(mgTab==='hunt'?renderMgHunt():renderMgLog());
       }
-      async function loadMapleHomework(){
-        renderMapleHomework();
-        if(!hasPaperConfig()||mhwLoading)return;
-        mhwLoading=true;mhwErr='';renderMapleHomework();
+      function mgWhenText(iso){const t=new Date(iso);if(isNaN(t))return '';const min=Math.round((Date.now()-t)/60000);if(min<1)return '방금 갱신';if(min<60)return `${min}분 전 갱신`;const hm=`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;return key(t)===key(new Date())?`오늘 ${hm} 갱신`:`${t.getMonth()+1}/${t.getDate()} ${hm} 갱신`}
+      async function loadMapleLog(){
+        renderMapleLog();
+        if(!hasPaperConfig()||mgLoading)return;
+        mgLoading=true;mgErr='';renderMapleLog();
         try{
-          const res=await window.paperLog.fetch('/api/maple-homework');
+          const res=await window.paperLog.fetch('/api/maple-log');
           if(res.status===404||res.status===405)throw new Error('Worker를 새로 배포해야 볼 수 있어요.');
           const data=await res.json().catch(()=>({}));
           if(!res.ok||data.ok===false)throw new Error(data.message||data.error||'불러오기 실패');
-          mhwData={characters:data.characters||[]};
-          try{localStorage.setItem(MHW_CACHE_KEY,JSON.stringify(mhwData))}catch{}
-        }catch(err){mhwErr=err.message}
-        finally{mhwLoading=false;renderMapleHomework()}
+          mgDays=Array.isArray(data.days)?data.days:[];
+          try{localStorage.setItem(MG_CACHE_KEY,JSON.stringify(mgDays))}catch{}
+        }catch(err){mgErr=err.message}
+        finally{mgLoading=false;renderMapleLog()}
       }
-      $('#mhwRefresh')?.addEventListener('click',loadMapleHomework);
-      $('#mhwLeftOnly')?.addEventListener('click',()=>{mhwLeftOnly=!mhwLeftOnly;try{localStorage.setItem(MHW_LEFT_KEY,mhwLeftOnly?'1':'0')}catch{}renderMapleHomework()});
-      $('#mhwList')?.addEventListener('click',e=>{
-        const h=e.target.closest('[data-mhw-char]');if(!h)return;
-        const id=h.dataset.mhwChar;const c=((mhwData&&mhwData.characters)||[]).find(x=>(x.name||'')===id);
-        const cur=mhwOpen[id]!==undefined?mhwOpen[id]:!(c&&mhwChar(c).allDone);
-        mhwOpen[id]=!cur;try{localStorage.setItem(MHW_OPEN_KEY,JSON.stringify(mhwOpen))}catch{}
-        renderMapleHomework();
+      try{localStorage.removeItem('paperLogMapleHomeworkV1');localStorage.removeItem('paperLogMhwOpen');localStorage.removeItem('paperLogMhwLeftOnly')}catch{}
+      $('#mhwRefresh')?.addEventListener('click',loadMapleLog);
+      $('#mhwCard')?.addEventListener('click',e=>{
+        const tab=e.target.closest('[data-mg-tab]');if(tab){mgTab=tab.dataset.mgTab;try{localStorage.setItem(MG_TAB_KEY,mgTab)}catch{}renderMapleLog();return}
+        const wk=e.target.closest('[data-mg-week]');if(wk&&!wk.disabled){mgWeek=mgShift(mgWeek||mgWeekOf(key(new Date())),Number(wk.dataset.mgWeek));renderMapleLog();return}
+        const ch=e.target.closest('[data-mg-char]');if(ch){mgHuntChar=ch.dataset.mgChar;renderMapleLog()}
       });
-      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&bossActiveView==='todo'&&document.querySelector('#boss.page.on'))loadMapleHomework()});
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&bossActiveView==='todo'&&document.querySelector('#boss.page.on'))loadMapleLog()});
       function setBossView(view,persist=true,{scroll=true,behavior='smooth'}={}){
         bossActiveView=view;
         if(persist)try{localStorage.setItem(BOSS_VIEW_KEY,view)}catch{}
@@ -5241,7 +5255,7 @@
             });
           }
         }
-        if(view==='todo')loadMapleHomework();
+        if(view==='todo')loadMapleLog();
       }
       $$('.bossIndexBtn').forEach(b=>b.addEventListener('click',()=>setBossView(b.dataset.bossView)));
       window.addEventListener('resize',syncBossIndexBtns);
