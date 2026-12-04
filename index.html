@@ -6490,10 +6490,20 @@
         dash.innerHTML=html;
       }
 
+      // 합계에 넣을 내 몫: 공유 지출은 반반이면 절반(남는 1원은 낸 사람), 시은 몫이면 0, 내 몫이면 전부
+      function myAmount(r){
+        const a=Number(r&&r.amount||0);
+        if(!r||r.type!=='expense'||r.category!=='공유')return a;
+        const owner=['라현','시은'].includes(r.shareOwner)?r.shareOwner:'반반';
+        if(owner==='시은')return 0;
+        if(owner==='라현')return a;
+        const n=Math.round(a),half=Math.floor(n/2);
+        return r.sharePayer==='시은'?half:n-half;
+      }
       function computeSummary(records){
         const income=records.filter(r=>r.type==='income').reduce((a,b)=>a+Number(b.amount||0),0);
-        const expense=records.filter(r=>r.type==='expense').reduce((a,b)=>a+Number(b.amount||0),0);
-        const waste=records.filter(r=>r.type==='expense'&&r.waste).reduce((a,b)=>a+Number(b.amount||0),0);return {income,expense,balance:income-expense,waste,count:records.length};
+        const expense=records.filter(r=>r.type==='expense').reduce((a,b)=>a+myAmount(b),0);
+        const waste=records.filter(r=>r.type==='expense'&&r.waste).reduce((a,b)=>a+myAmount(b),0);return {income,expense,balance:income-expense,waste,count:records.length};
       }
       function computeDays(records){
         return records.reduce((acc,r)=>{if(!r.date)return acc;(acc[r.date]??={income:false,expense:false,waste:false,installment:false,fixed:false});if(r.type==='income')acc[r.date].income=true;if(r.type==='expense')acc[r.date].expense=true;if(r.waste)acc[r.date].waste=true;if(r.installmentGroup)acc[r.date].installment=true;if(isFixedCostRecord(r))acc[r.date].fixed=true;return acc},{});
@@ -6615,7 +6625,7 @@
         return {paid,burden,net:paid.라현-burden.라현};
       }
       function shareNetText(net){return net>0?`시은에게 받을 돈 ${won(net)}원`:net<0?`시은에게 줄 돈 ${won(-net)}원`:'정산할 돈 없음'}
-      function shareMetaText(r){return [r.shareKind,r.place,(r.sharePayer==='시은'?'시은':'라현')+' 냄',r.shareOwner||'반반'].filter(Boolean).join(' · ')}
+      function shareMetaText(r){const mine=myAmount(r),full=Number(r.amount||0);return [r.shareKind,r.place,(r.sharePayer==='시은'?'시은':'라현')+' 냄',r.shareOwner||'반반',mine===full?'':mine?`내 몫 ${won(mine)}원`:'합계 제외'].filter(Boolean).join(' · ')}
       function renderShareSummary(monthly){
         const box=$('#moneyShareBox');if(!box)return;
         const shared=monthly.filter(isShareRecord);
@@ -6667,7 +6677,7 @@
         if(totalsEl){
           if(selectedMoneyDate){
             const dayIncome=filtered.filter(r=>r.type==='income').reduce((a,b)=>a+Number(b.amount||0),0);
-            const dayExpense=filtered.filter(r=>r.type==='expense').reduce((a,b)=>a+Number(b.amount||0),0);
+            const dayExpense=filtered.filter(r=>r.type==='expense').reduce((a,b)=>a+myAmount(b),0);
             totalsEl.textContent=`수입 총 ${won(dayIncome)}원 / 지출 총 ${won(dayExpense)}원`;
             totalsEl.hidden=false;
           }else{
@@ -6760,9 +6770,9 @@
         monthly.forEach(r=>{
           const category=r.category||r.subject||'분류 없음';
           const prev=map.get(category)||{category,total:0,count:0,waste:0,records:[]};
-          prev.total+=Number(r.amount||0);
+          prev.total+=myAmount(r);
           prev.count+=1;
-          if(r.waste)prev.waste+=Number(r.amount||0);
+          if(r.waste)prev.waste+=myAmount(r);
           prev.records.push(r);
           map.set(category,prev);
         });
@@ -6854,7 +6864,7 @@
           return;
         }
         // 리스트 모드: 카테고리 클릭 시 상세 기록 아코디언
-        list.innerHTML=rows.map((row,i)=>`<div class="moneyStatsRow moneyStatsAccordion"><div class="moneyStatsRowHead"><span><strong>${row.category}</strong><small>${row.count}건${row.waste?' · Waste '+won(row.waste)+'원':''}</small></span><span class="amount ${amtClass} moneyStatsRowAmt">${amtSign}${won(row.total)}</span><span class="moneyStatsToggle">▾</span></div><div class="moneyStatsDetailList" hidden>${row.records.sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(rec=>`<div class="moneyStatsDetailRow"><span class="moneyStatsDetailDate">${rec.date||''}</span><span>${rec.title||'(제목 없음)'}</span><span class="amount ${amtClass}">${amtSign}${won(Number(rec.amount||0))}</span></div>`).join('')}</div></div>`).join('');
+        list.innerHTML=rows.map((row,i)=>`<div class="moneyStatsRow moneyStatsAccordion"><div class="moneyStatsRowHead"><span><strong>${row.category}</strong><small>${row.count}건${row.waste?' · Waste '+won(row.waste)+'원':''}</small></span><span class="amount ${amtClass} moneyStatsRowAmt">${amtSign}${won(row.total)}</span><span class="moneyStatsToggle">▾</span></div><div class="moneyStatsDetailList" hidden>${row.records.sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(rec=>`<div class="moneyStatsDetailRow"><span class="moneyStatsDetailDate">${rec.date||''}</span><span>${rec.title||'(제목 없음)'}</span><span class="amount ${amtClass}">${amtSign}${won(myAmount(rec))}</span></div>`).join('')}</div></div>`).join('');
         list.querySelectorAll('.moneyStatsAccordion').forEach(row=>{
           row.querySelector('.moneyStatsRowHead').addEventListener('click',()=>{
             const detail=row.querySelector('.moneyStatsDetailList');
@@ -6909,9 +6919,9 @@
           const monthIdx=Number(String(r.date||'').slice(5,7))-1;
           if(monthIdx<0||monthIdx>11)return;
           const prev=map.get(category)||{category,total:0,count:0,monthly:Array(12).fill(0)};
-          prev.total+=Number(r.amount||0);
+          prev.total+=myAmount(r);
           prev.count+=1;
-          prev.monthly[monthIdx]+=Number(r.amount||0);
+          prev.monthly[monthIdx]+=myAmount(r);
           map.set(category,prev);
         });
         const rows=[...map.values()].sort((a,b)=>b.total-a.total||a.category.localeCompare(b.category));
@@ -7100,7 +7110,7 @@
           const data=await res.json().catch(()=>({}));
           if(seq!==dashboardMoneyLoadSeq)return;
           if(!res.ok||data.ok===false)return;
-          updateDashMoney(data.summary||computeSummary(data.records||[]),data.records||[]);
+          updateDashMoney(Array.isArray(data.records)?computeSummary(data.records):data.summary,data.records||[]);
         }catch(err){console.warn('대시보드 가계부 요약 갱신 실패',err)}
       }
 

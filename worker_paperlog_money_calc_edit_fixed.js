@@ -2706,8 +2706,17 @@ async function getMoney(request, env) {
     });
 
   const income = incomeRecords.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-  const expense = expenseRecords.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-  const waste = expenseRecords.filter(r => r.waste).reduce((sum, r) => sum + Number(r.amount || 0), 0);
+  // 공유 지출은 내 몫만: 반반이면 절반(남는 1원은 낸 사람), 시은 몫이면 0
+  const myAmount = r => {
+    const a = Number(r.amount || 0);
+    if (r.category !== "공유") return a;
+    if (r.shareOwner === "시은") return 0;
+    if (r.shareOwner === "라현") return a;
+    const n = Math.round(a), half = Math.floor(n / 2);
+    return r.sharePayer === "시은" ? half : n - half;
+  };
+  const expense = expenseRecords.reduce((sum, r) => sum + myAmount(r), 0);
+  const waste = expenseRecords.filter(r => r.waste).reduce((sum, r) => sum + myAmount(r), 0);
 
   const days = {};
   for (const r of records) {
