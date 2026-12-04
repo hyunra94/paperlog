@@ -422,6 +422,10 @@ function scheduleProps(env) {
     cancel: env.SCHEDULE_CANCEL_PROP || "취소",
     project: env.SCHEDULE_PROJECT_PROP || "프로젝트",
     memo: env.SCHEDULE_MEMO_PROP || "개인 메모",
+    // 공유 앱과 같이 쓰는 칸
+    shareHidden: env.SCHEDULE_SHARE_HIDDEN_PROP || "공유 안 함",
+    shareMemo: env.SCHEDULE_SHARE_MEMO_PROP || "공유 메모",
+    shareOwner: env.SCHEDULE_SHARE_OWNER_PROP || "공유 담당자",
   };
 }
 
@@ -1119,6 +1123,9 @@ async function getSchedules(request, env) {
         canceled,
         memoTags: readMultiSelect(props, p.memo),
         projectIds: readRelationIds(props, p.project),
+        shareHidden: readCheckbox(props, p.shareHidden),
+        shareMemo: readRichText(props, p.shareMemo),
+        shareOwner: readSelect(props, p.shareOwner),
         color: canceled ? "canceled" : scheduleColor(category),
       };
     })
@@ -1312,6 +1319,7 @@ async function createSchedule(request, env) {
   if (Array.isArray(body.memoTags) && body.memoTags.length) {
     properties[p.memo] = { multi_select: body.memoTags.map(name => ({ name })) };
   }
+  if (body.shareHidden) properties[p.shareHidden] = { checkbox: true };
 
   return notionCreatePage(env, env.NOTION_SCHEDULE_DB_ID, properties);
 }
@@ -1329,6 +1337,7 @@ async function updateSchedule(request, env) {
   if (body.date) properties[p.date] = { date: notionDatePayload(body) };
   if (body.category !== undefined) properties[p.category] = body.category ? { select: { name: body.category } } : { select: null };
   if (body.canceled !== undefined) properties[p.cancel] = { checkbox: Boolean(body.canceled) };
+  if (body.shareHidden !== undefined) properties[p.shareHidden] = { checkbox: Boolean(body.shareHidden) };
 
   if (body.memoTags !== undefined) {
     properties[p.memo] = { multi_select: Array.isArray(body.memoTags) ? body.memoTags.filter(Boolean).map(name => ({ name })) : [] };
