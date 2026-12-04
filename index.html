@@ -1058,6 +1058,20 @@
     .bossIndexBtn.on[data-boss-view="shortcuts"]{background:var(--blue)}
     .bossIndexBtn.on[data-boss-view="boss"]{background:var(--green)}
     .bossIndexBtn.on[data-boss-view="todo"]{background:var(--purple)}
+    #mhwCard .divTitle{display:flex;align-items:center;gap:8px}#mhwCard .divTitle .charEditBtn{margin-left:auto}
+    .mhwWhen{color:var(--sub);font-family:'Gowun Dodum',sans-serif;font-size:11px;font-weight:400}
+    .mhwTools{display:flex;justify-content:flex-end;margin:-2px 0 6px}.mhwTool{border:1.2px solid var(--line);border-radius:999px;background:var(--card);font-size:12px;padding:3px 10px}.mhwTool.on{background:var(--purple)}
+    .mhwChar{border-top:1px dashed var(--grid);padding:9px 0}.mhwChar:first-child{border-top:0}
+    .mhwHead{display:flex;align-items:baseline;gap:6px;width:100%;border:0;background:none;padding:0;text-align:left;cursor:pointer}
+    .mhwHead strong{font-family:'Gaegu';font-size:20px;line-height:1}.mhwHead small{color:var(--sub);font-size:11px}
+    .mhwHead .mhwProg{margin-left:auto;font-size:12px;color:var(--sub);white-space:nowrap}.mhwHead .mhwProg b{color:var(--ink);font-weight:400}
+    .mhwChar.allDone .mhwHead strong::after{content:' ✓';color:#5c9a5c}
+    .mhwSec{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center}.mhwSec>i{font-style:normal;font-size:11px;color:var(--sub);min-width:28px}
+    .mhwChip{display:inline-flex;align-items:center;gap:3px;border:1.2px solid rgba(47,42,40,.35);border-radius:999px;padding:2px 8px;font-size:12px;background:#fff;color:var(--ink)}
+    .mhwChip.done{background:var(--purple);border-color:rgba(47,42,40,.5);color:#3f3550}.mhwChip.done::before{content:'✓';font-size:10px}
+    .mhwChip.part{background:linear-gradient(90deg,var(--purple) var(--pct,50%),#fff var(--pct,50%))}
+    .mhwChip sup{font-size:9px;color:#7b6a9a}
+    .mhwEmpty{margin:4px 0;color:var(--sub);font-size:13px}
     /* 메소 가계부 */
     .mlSheetHeadActions{display:flex;align-items:center;gap:6px}
     .mlNav{display:grid;grid-template-columns:40px 1fr 40px;gap:8px;align-items:center;margin:2px 0 12px}
@@ -1896,7 +1910,7 @@
       <div class="bossTopBar">
         <button class="bossIndexBtn" id="bossIndexShortcuts" data-boss-view="shortcuts" type="button">메인</button>
         <button class="bossIndexBtn" id="bossIndexBoss" data-boss-view="boss" type="button">보스</button>
-        <button class="bossIndexBtn" id="bossIndexTodo" data-boss-view="todo" type="button">메할일</button>
+        <button class="bossIndexBtn" id="bossIndexTodo" data-boss-view="todo" type="button">숙제</button>
       </div>
       <div class="bossMainBossWrap">
         <div class="bossViewPanel" data-boss-panel="shortcuts">
@@ -1911,7 +1925,13 @@
         </div>
       </div>
       <div class="bossViewPanel" data-boss-panel="todo">
-        <article class="card">
+        <article class="card" id="mhwCard">
+          <div class="divTitle">숙제 현황 <small class="mhwWhen" id="mhwWhen"></small><button class="charEditBtn" id="mhwRefresh" type="button">새로고침</button></div>
+          <div class="mhwTools"><button type="button" class="mhwTool" id="mhwLeftOnly">남은 것만</button></div>
+          <div id="mhwList"></div>
+          <p class="note">PC의 메이플 기록장에서 체크한 내용이에요. 기록장 설정의 ‘숙제 현황을 노션에 보내기’가 켜져 있어야 해요. 여기서는 보기만 해요.</p>
+        </article>
+        <article class="card" hidden>
           <div class="divTitle">메할일<button class="charEditToggle" id="mapleTodoMenuToggle" type="button">⋯</button></div>
           <div class="charLinkEditActions" id="mapleTodoMenuActions" hidden><button class="charEditBtn" id="mapleTodoEditBtn" type="button">편집</button><button class="charEditBtn" id="refreshMapleScheduler" type="button">새로고침</button></div>
           <div class="bossSum bossSumV47" id="mapleTodoSummary"></div>
@@ -5118,6 +5138,87 @@
           b.classList.toggle('on',active);
         });
       }
+      // ── 메이플 기록장 숙제 현황 (노션 'Maple 숙제 현황', 읽기 전용) ──
+      const MHW_CACHE_KEY='paperLogMapleHomeworkV1', MHW_LEFT_KEY='paperLogMhwLeftOnly', MHW_OPEN_KEY='paperLogMhwOpen';
+      let mhwData=(()=>{try{return JSON.parse(localStorage.getItem(MHW_CACHE_KEY)||'null')}catch{return null}})();
+      let mhwLeftOnly=localStorage.getItem(MHW_LEFT_KEY)==='1', mhwLoading=false, mhwErr='';
+      let mhwOpen=(()=>{try{return JSON.parse(localStorage.getItem(MHW_OPEN_KEY)||'{}')}catch{return {}}})();
+      function mhwPeriod(r){
+        const d=new Date();const ws=dow=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()-dow+7)%7));return key(x)};
+        if(r==='weekly'||r==='weekly-thu')return ws(4);
+        if(r==='weekly-mon')return ws(1);
+        if(r==='monthly')return key(d).slice(0,7);
+        return key(d);
+      }
+      const mhwDone=x=>!!x.p&&x.p===mhwPeriod(x.r);
+      function mhwWhenText(iso){
+        if(!iso)return '';const t=new Date(iso);if(isNaN(t))return '';
+        const min=Math.round((Date.now()-t)/60000);
+        if(min<1)return '방금 갱신';if(min<60)return `${min}분 전 갱신`;
+        if(key(t)===key(new Date()))return `오늘 ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} 갱신`;
+        return `${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} 갱신`;
+      }
+      function mhwChar(c){
+        const tasks=c.tasks||[], counts=c.counts||[], extra=c.extra||[], bosses=c.bosses||[];
+        const regions=tasks.filter(t=>t.g&&t.r==='daily');
+        const dailyTasks=tasks.filter(t=>!t.g&&t.r==='daily');
+        const weeklyTasks=[...tasks.filter(t=>t.r!=='daily'),...extra];
+        const cnt=x=>mhwDone(x)?Number(x.c)||0:0;
+        const dailyCounts=counts.filter(x=>x.r==='daily'), weeklyCounts=counts.filter(x=>x.r!=='daily');
+        const dDone=regions.filter(mhwDone).length+dailyTasks.filter(mhwDone).length+dailyCounts.filter(x=>cnt(x)>=x.m).length;
+        const dTotal=regions.length+dailyTasks.length+dailyCounts.length;
+        const wDone=weeklyTasks.filter(mhwDone).length+weeklyCounts.filter(x=>cnt(x)>=x.m).length;
+        const wTotal=weeklyTasks.length+weeklyCounts.length;
+        const bDone=bosses.filter(mhwDone).length;
+        const allDone=dDone===dTotal&&wDone===wTotal&&bDone===bosses.length;
+        const chip=(name,done,extraCls='',sup='')=>`<span class="mhwChip${done?' done':''}${extraCls}">${escapeHTML(name)}${sup}</span>`;
+        const countChip=x=>{const n=cnt(x),m=Number(x.m)||1;const cls=n>=m?' done':n>0?' part':'';return `<span class="mhwChip${cls}" style="--pct:${Math.round(n/m*100)}%">${escapeHTML(x.n)} ${n}/${m}</span>`};
+        const left=x=>!mhwDone(x);
+        const showR=mhwLeftOnly?regions.filter(left):regions, showD=mhwLeftOnly?dailyTasks.filter(left):dailyTasks;
+        const showDC=mhwLeftOnly?dailyCounts.filter(x=>cnt(x)<x.m):dailyCounts;
+        const showW=mhwLeftOnly?weeklyTasks.filter(left):weeklyTasks, showWC=mhwLeftOnly?weeklyCounts.filter(x=>cnt(x)<x.m):weeklyCounts;
+        const dailyHtml=[...showR.map(t=>chip(String(t.n).replace(/ 일퀘$/,''),mhwDone(t),'',t.x&&t.x===mhwPeriod('daily')?'<sup>EXP</sup>':'')),...showD.map(t=>chip(t.n,mhwDone(t))),...showDC.map(countChip)].join('');
+        const weeklyHtml=[...showW.map(t=>chip(t.n,mhwDone(t))),...showWC.map(countChip)].join('');
+        const id=c.name||'';const open=mhwOpen[id]!==undefined?mhwOpen[id]:!allDone;
+        const meta=[c.level?'Lv.'+c.level:'',c.job].filter(Boolean).join(' ');
+        const prog=[dTotal?`일일 <b>${dDone}/${dTotal}</b>`:'',wTotal?`주간 <b>${wDone}/${wTotal}</b>`:'',bosses.length?`보스 <b>${bDone}/${bosses.length}</b>`:''].filter(Boolean).join(' · ');
+        const body=open?((dailyHtml?`<div class="mhwSec"><i>일일</i>${dailyHtml}</div>`:'')+(weeklyHtml?`<div class="mhwSec"><i>주간</i>${weeklyHtml}</div>`:'')||`<p class="mhwEmpty">${mhwLeftOnly?'남은 숙제 없어요':'숙제가 없어요'}</p>`):'';
+        return {html:`<div class="mhwChar${allDone?' allDone':''}"><button type="button" class="mhwHead" data-mhw-char="${escapeHTML(id).replace(/"/g,'&quot;')}"><strong>${escapeHTML(c.name||'')}</strong><small>${escapeHTML(meta)}</small><span class="mhwProg">${prog||'숙제 없음'}</span></button>${body}</div>`,allDone};
+      }
+      function renderMapleHomework(){
+        const list=$('#mhwList');if(!list)return;
+        $('#mhwLeftOnly')?.classList.toggle('on',mhwLeftOnly);
+        const chars=(mhwData&&mhwData.characters)||[];
+        const newest=chars.map(c=>c.updatedAt).filter(Boolean).sort().pop();
+        $('#mhwWhen')&&($('#mhwWhen').textContent=mhwLoading?'불러오는 중...':mhwWhenText(newest));
+        if(!chars.length){list.innerHTML=`<p class="mhwEmpty">${mhwErr?'불러오지 못했어요: '+escapeHTML(mhwErr):mhwLoading?'불러오는 중...':'아직 기록장에서 보낸 내용이 없어요.'}</p>`;return}
+        const rows=chars.map(mhwChar);
+        list.innerHTML=(mhwErr?`<p class="mhwEmpty">새로 불러오지 못했어요: ${escapeHTML(mhwErr)}</p>`:'')+rows.map(r=>r.html).join('');
+      }
+      async function loadMapleHomework(){
+        renderMapleHomework();
+        if(!hasPaperConfig()||mhwLoading)return;
+        mhwLoading=true;mhwErr='';renderMapleHomework();
+        try{
+          const res=await window.paperLog.fetch('/api/maple-homework');
+          if(res.status===404||res.status===405)throw new Error('Worker를 새로 배포해야 볼 수 있어요.');
+          const data=await res.json().catch(()=>({}));
+          if(!res.ok||data.ok===false)throw new Error(data.message||data.error||'불러오기 실패');
+          mhwData={characters:data.characters||[]};
+          try{localStorage.setItem(MHW_CACHE_KEY,JSON.stringify(mhwData))}catch{}
+        }catch(err){mhwErr=err.message}
+        finally{mhwLoading=false;renderMapleHomework()}
+      }
+      $('#mhwRefresh')?.addEventListener('click',loadMapleHomework);
+      $('#mhwLeftOnly')?.addEventListener('click',()=>{mhwLeftOnly=!mhwLeftOnly;try{localStorage.setItem(MHW_LEFT_KEY,mhwLeftOnly?'1':'0')}catch{}renderMapleHomework()});
+      $('#mhwList')?.addEventListener('click',e=>{
+        const h=e.target.closest('[data-mhw-char]');if(!h)return;
+        const id=h.dataset.mhwChar;const c=((mhwData&&mhwData.characters)||[]).find(x=>(x.name||'')===id);
+        const cur=mhwOpen[id]!==undefined?mhwOpen[id]:!(c&&mhwChar(c).allDone);
+        mhwOpen[id]=!cur;try{localStorage.setItem(MHW_OPEN_KEY,JSON.stringify(mhwOpen))}catch{}
+        renderMapleHomework();
+      });
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&bossActiveView==='todo'&&document.querySelector('#boss.page.on'))loadMapleHomework()});
       function setBossView(view,persist=true,{scroll=true,behavior='smooth'}={}){
         bossActiveView=view;
         if(persist)try{localStorage.setItem(BOSS_VIEW_KEY,view)}catch{}
@@ -5140,7 +5241,7 @@
             });
           }
         }
-        if(view==='todo')refreshAllMapleScheduler();
+        if(view==='todo')loadMapleHomework();
       }
       $$('.bossIndexBtn').forEach(b=>b.addEventListener('click',()=>setBossView(b.dataset.bossView)));
       window.addEventListener('resize',syncBossIndexBtns);
