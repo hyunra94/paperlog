@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kr.hyunra.paperlog",
+      "sha256_cert_fingerprints": [
+        "08:8C:91:80:C4:93:5C:08:36:09:6C:F7:4B:F4:B9:55:94:9B:53:8C:D2:A8:46:B3:B7:58:BF:8B:AD:B8:65:01"
+      ]
+    }
+  }
+]
