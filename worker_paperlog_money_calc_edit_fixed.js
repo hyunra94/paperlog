@@ -58,6 +58,7 @@ export default {
             "/api/anniversary",
             "/api/memo",
             "/api/boss",
+            "/api/widget",
             "POST /api/boss/setup",
             "/api/money",
             "/api/money/income",
@@ -240,6 +241,12 @@ export default {
       if (url.pathname === "/api/widget/summary" && request.method === "GET") {
         const summary = await getWidgetSummary(request, env);
         return json({ ok: true, ...summary }, 200, cors);
+      }
+
+      // 안드로이드 홈 화면 위젯용: 오늘 일정·할 일, 이번 달 가계부, 이번 주 보스를 한 번에 (메이플 외부 조회 없이 빠르게)
+      if (url.pathname === "/api/widget" && request.method === "GET") {
+        const widget = await getAndroidWidgetData(request, env);
+        return json({ ok: true, ...widget }, 200, cors);
       }
 
       if (url.pathname === "/api/widget/summary.txt" && request.method === "GET") {
@@ -2564,6 +2571,86 @@ async function getWidgetSummary(request, env) {
       crystalMeso,
       epicSummary,
       parkSummary,
+    },
+  };
+}
+
+async function getAndroidWidgetData(request, env) {
+  const todayKey = kstTodayKey();
+  const monthKey = todayKey.slice(0, 7);
+  const weekInfo = currentBossWeekInfo();
+  const base = request.url.split("?")[0];
+  const month = monthRange(monthKey);
+
+  const safe = (p) => p.catch((e) => ({ __error: String(e && e.message || e) }));
+  const [schedules, todos, bossData, incomeRecords, expenseRecords] = await Promise.all([
+    safe(getSchedules(new Request(`${base}?from=${todayKey}&to=${todayKey}`), env)),
+    safe(getTodos(new Request(`${base}?from=${todayKey}&to=${todayKey}`), env)),
+    safe(getBossData(new Request(`${base}?weekKey=${encodeURIComponent(weekInfo.weekKey)}&weekLabel=${encodeURIComponent(weekInfo.weekLabel)}&weekStart=${encodeURIComponent(weekInfo.weekStart)}`), env)),
+    safe(env.NOTION_INCOME_DB_ID ? getIncomeRecords(env, month.from, month.to) : Promise.resolve([])),
+    safe(env.NOTION_EXPENSE_DB_ID ? getExpenseRecords(env, month.from, month.to) : Promise.resolve([])),
+  ]);
+  const ok = (v) => v && !v.__error;
+  const errors = [schedules, todos, bossData, incomeRecords, expenseRecords].filter((v) => !ok(v)).map((v) => v.__error);
+
+  // 오늘: 취소된 건 빼고, 일정은 시간순(종일 먼저), 할 일은 안 한 것 먼저
+  const scheduleItems = (ok(schedules) ? schedules : [])
+    .filter((s) => !s.canceled)
+    .map((s) => ({ title: s.title || "일정", time: s.time || "", category: s.category || "" }))
+    .sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+  const todoItems = (ok(todos) ? todos : [])
+    .filter((t) => !t.canceled)
+    .map((t) => ({ title: t.title || "할 일", done: !!t.done }))
+    .sort((a, b) => Number(a.done) - Number(b.done));
+
+  // 가계부: 이번 달 합계, 오늘 쓴 돈, 많이 쓴 분류 3개
+  const exp = (ok(expenseRecords) ? expenseRecords : []).filter((r) => r.date && r.date >= month.from && r.date <= month.to);
+  const inc = (ok(incomeRecords) ? incomeRecords : []).filter((r) => r.date && r.date >= month.from && r.date <= month.to);
+  const sum = (list) => list.reduce((a, r) => a + Number(r.amount || 0), 0);
+  const byCat = {};
+  exp.forEach((r) => { const k = r.category || "기타"; byCat[k] = (byCat[k] || 0) + Number(r.amount || 0); });
+  const topCategories = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, amount]) => ({ name, amount }));
+
+  // 보스: 앱 보스 탭과 같은 규칙(득템 캐릭터 제외, 메이린은 결정석 아님, 파티 인원으로 나눔)
+  const noCrystal = (r) => String(r.name || "").includes("메이린") || String(r.family || "").includes("메이린");
+  const isLootChar = (r) => String(r.charName || "").includes("득템");
+  const bossDivisor = (r) => (r.partyType === "duo" ? 2 : r.partyType === "other" ? Number(r.otherParty || 3) : 1);
+  const bossRows = (ok(bossData) ? bossData.records || [] : []).filter((r) => !isLootChar(r) && !noCrystal(r));
+  const cleared = bossRows.filter((r) => r.clear);
+  const mesoOf = (list) => list.reduce((a, r) => a + Math.floor(Number(r.price || 0) / bossDivisor(r)), 0);
+  const charMap = {};
+  bossRows.forEach((r) => {
+    const k = r.charName || "캐릭터";
+    charMap[k] = charMap[k] || { name: k, done: 0, total: 0 };
+    charMap[k].total += 1;
+    if (r.clear) charMap[k].done += 1;
+  });
+
+  return {
+    updatedAt: new Date().toISOString(),
+    errors,
+    today: {
+      date: todayKey,
+      schedules: scheduleItems.slice(0, 8),
+      todos: todoItems.slice(0, 8),
+      scheduleCount: scheduleItems.length,
+      todoCount: todoItems.length,
+      todoDoneCount: todoItems.filter((t) => t.done).length,
+    },
+    money: {
+      month: monthKey,
+      expense: sum(exp),
+      income: sum(inc),
+      todayExpense: sum(exp.filter((r) => r.date === todayKey)),
+      topCategories,
+    },
+    boss: {
+      weekLabel: weekInfo.weekLabel,
+      done: cleared.length,
+      total: bossRows.length,
+      meso: mesoOf(cleared),
+      expectedMeso: mesoOf(bossRows),
+      characters: Object.values(charMap),
     },
   };
 }
