@@ -464,8 +464,8 @@
 
     .moneySheetHeadActions{display:flex;gap:8px;align-items:center}
     .moneyDeleteBtn{background:#faecec;color:#9f4f4f}
-    .moneyCheckRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-    .moneyCheckRow .typeChip{justify-content:flex-start;font-size:17px;padding:9px 10px}
+    .moneyCheckRow{display:flex;flex-wrap:wrap;gap:8px}
+    .moneyCheckRow .typeChip{flex:0 0 auto;justify-content:flex-start;font-size:17px;padding:6px 14px 6px 11px;cursor:pointer}
     .moneyRecordItem{cursor:pointer}
     .moneyRecordItem:hover{background:rgba(255,255,255,.32)}
     .moneyStatsFab{right:calc(18px + env(safe-area-inset-right) + 66px);background:var(--blue);font-size:25px}
