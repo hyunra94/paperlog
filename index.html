@@ -49,8 +49,9 @@
     .dot.magic{background:#d98bb0}
     .tag.leave{background:#f0d478;color:#6b5010}
     .dot.leave{background:#f0d478}
-    input[type="date"][readonly]{cursor:pointer;background:var(--card)}
-    #dateMiniPickerBg{position:fixed;inset:0;z-index:70;background:transparent}
+    input[type="date"][readonly],input[type="date"][data-dm]{cursor:pointer;background:var(--card)}
+    input[type="date"][data-dm]::-webkit-calendar-picker-indicator{display:none}
+    #dateMiniPickerBg{position:fixed;inset:0;z-index:70;background:transparent;pointer-events:none}#dateMiniPickerBg .dateMiniPicker{pointer-events:auto}
     .dateMiniPicker{position:fixed;width:266px;border:1.8px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 8px 24px rgba(47,42,40,.18);padding:10px;visibility:hidden}
     .dateMiniHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
     .dateMiniHead div{font-family:'Gaegu';font-size:19px}
@@ -6492,13 +6493,35 @@
         document.getElementById('dateMiniPickerBg')?.addEventListener('click',e=>{
           if(e.target.id==='dateMiniPickerBg')dmClose();
         });
+        // 컴퓨터(마우스)에서는 날짜칸을 직접 칠 수 있게: 12를 눌러 10을 치면 10월로, 아래 달력도 따라감. 휴대폰은 기본 달력이 뜨지 않게 그대로 읽기 전용
+        const DM_SEL='input[type="date"][readonly],input[type="date"][data-dm]';
+        const dmFine=window.matchMedia?.('(pointer:fine)').matches;
+        const dmPrep=el=>{if(dmFine&&el.hasAttribute('readonly')){el.removeAttribute('readonly');el.dataset.dm='1'}};
+        const dmOpenFor=el=>{dmPrep(el);if(dmTarget!==el||document.getElementById('dateMiniPickerBg')?.hidden)window.openDateMiniPicker(el)};
         document.addEventListener('click',e=>{
-          const el=e.target.closest('input[type="date"][readonly]');
-          if(el)window.openDateMiniPicker(el);
+          const el=e.target.closest?.(DM_SEL);
+          if(el){dmOpenFor(el);return}
+          const bg=document.getElementById('dateMiniPickerBg');
+          if(bg&&!bg.hidden&&!e.target.closest?.('#dateMiniPicker')&&!e.target.closest?.('#monthPickerBg'))dmClose();
         });
         document.addEventListener('focus',e=>{
-          if(e.target?.matches?.('input[type="date"][readonly]'))window.openDateMiniPicker(e.target);
+          if(e.target?.matches?.(DM_SEL))dmOpenFor(e.target);
         },true);
+        document.addEventListener('focusin',e=>{
+          const bg=document.getElementById('dateMiniPickerBg');
+          if(bg&&!bg.hidden&&e.target!==dmTarget&&!e.target.closest?.('#dateMiniPicker')&&!e.target.closest?.('#monthPicker'))dmClose();
+        });
+        document.addEventListener('input',e=>{
+          if(e.target!==dmTarget||!e.target.dataset.dm||!e.target.value)return;
+          const d=new Date(e.target.value+'T00:00:00');
+          if(isNaN(d)||d.getFullYear()<1900)return;
+          dmView=new Date(d.getFullYear(),d.getMonth(),1);dmRender();
+        });
+        document.addEventListener('keydown',e=>{
+          if(!dmTarget||e.target!==dmTarget)return;
+          if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();dmClose()}
+        });
+        document.querySelectorAll('input[type="date"][readonly]').forEach(dmPrep);
       });
     })();
   </script>
@@ -7543,7 +7566,7 @@
       // 낭비 옆 '공유' 체크: 켜면 분류를 공유로, 끄면 켜기 전 분류로 되돌린다
       $('#moneyEntryShare')?.addEventListener('change',e=>{
         const sel=$('#moneyEntrySubject');if(!sel)return;
-        if(e.target.checked){if(sel.value!=='공유')moneyShareSavedSubject=sel.value;setSelectValue(sel,'공유')}
+        if(e.target.checked){if(sel.value!=='공유')moneyShareSavedSubject=sel.value;setSelectValue(sel,'공유');setSelectValue($('#moneySharePayer'),'라현')}
         else setSelectValue(sel,moneyShareSavedSubject==='공유'?'':moneyShareSavedSubject);
         moneySubjectTouched=true;syncMoneyShareFields();
       });
