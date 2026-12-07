@@ -1,4 +1,4 @@
-const CACHE_NAME = "paper-log-v141";
+const CACHE_NAME = "paper-log-v142";
 
 const APP_SHELL = [
   "./",

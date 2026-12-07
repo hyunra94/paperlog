@@ -1139,9 +1139,11 @@ async function getSchedules(request, env) {
         shareHidden: readCheckbox(props, p.shareHidden),
         shareMemo: readRichText(props, p.shareMemo),
         shareOwner: readSelect(props, p.shareOwner),
+        shareKind: readSelect(props, asProps(env).kind),
         color: canceled ? "canceled" : scheduleColor(category),
       };
     })
+    .filter(item => item.shareKind !== AS_KIND || asIsVisit(item.title))
     .filter(item => includeCanceled || !item.canceled)
     .filter(item => item.category !== HOME_ANNIV_CATEGORY);
 
@@ -1153,6 +1155,11 @@ async function getSchedules(request, env) {
 ========================= */
 
 const AS_KIND = "하자·AS";
+// 제목 앞 [상태]에 '방문'이나 '예정'이 있으면 방문 일정: 하자·AS 목록 말고 일정에도 보여 준다
+function asIsVisit(title) {
+  const m = String(title || "").match(/^\s*\[([^\]]*)\]/);
+  return !!m && /방문|예정/.test(m[1]);
+}
 function asProps(env) {
   return {
     kind: env.SHARE_KIND_PROP || "공유 분류",

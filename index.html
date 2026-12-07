@@ -55,10 +55,13 @@
     .dateMiniHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
     .dateMiniHead div{font-family:'Gaegu';font-size:19px}
     .dateMiniHead button{border:1.5px solid var(--line);border-radius:10px;background:var(--card);width:28px;height:28px;font-size:16px;line-height:1;cursor:pointer}
+    .dateMiniTypeRow{display:flex;gap:6px;margin:0 0 6px}.dateMiniTypeRow input{flex:1;min-width:0;border:1.2px solid var(--line);border-radius:10px;background:#fff;padding:6px 8px;font-size:14px}.dateMiniTypeRow input.bad{border-color:#c0504d;background:#fdf0ef}.dateMiniTypeRow button{border:1.2px solid var(--line);border-radius:10px;background:var(--yellow);padding:0 10px;font-family:'Gaegu';font-size:17px}
+    #dateMiniTitle,.calendarMonthTitle,.moneyMonthTitle{cursor:pointer}#dateMiniTitle::after,.calendarMonthTitle::after,.moneyMonthTitle::after{content:' ▾';font-size:.6em;color:var(--sub)}
+    #monthPickerBg{position:fixed;inset:0;z-index:72;background:transparent}.monthPickerGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}.monthPickerGrid button{border:1.2px solid rgba(47,42,40,.25);border-radius:10px;background:transparent;padding:8px 0;font-family:'Gaegu';font-size:18px}.monthPickerGrid button.now{border-color:var(--line);font-weight:700}.monthPickerGrid button.sel{background:var(--yellow);border-color:var(--line)}
     .dateMiniGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
     .dateMiniGrid .dmWd{text-align:center;font-size:11px;color:var(--sub);padding:2px 0;font-family:'Patrick Hand'}
     .dateMiniGrid .dmWd.weekend{color:var(--cal-red)}
-    .dateMiniDay{border:1.2px solid transparent;border-radius:8px;background:transparent;padding:6px 0;font-size:13px;cursor:pointer;font-family:'Gowun Dodum',sans-serif}
+    .dateMiniDay.typed{border-color:var(--line);background:#fff4d6}.dateMiniDay{border:1.2px solid transparent;border-radius:8px;background:transparent;padding:6px 0;font-size:13px;cursor:pointer;font-family:'Gowun Dodum',sans-serif}
     .dateMiniDay.mute{color:#c4bcb0}
     .dateMiniDay.weekend{color:var(--cal-red)}
     .dateMiniDay.today{border-color:var(--line);background:var(--cal-today)}
@@ -461,7 +464,7 @@
 
     .moneySheetHeadActions{display:flex;gap:8px;align-items:center}
     .moneyDeleteBtn{background:#faecec;color:#9f4f4f}
-    .moneyCheckRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .moneyCheckRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
     .moneyCheckRow .typeChip{justify-content:flex-start;font-size:17px;padding:9px 10px}
     .moneyRecordItem{cursor:pointer}
     .moneyRecordItem:hover{background:rgba(255,255,255,.32)}
@@ -1060,6 +1063,7 @@
     .bossIndexBtn.on[data-boss-view="todo"]{background:var(--purple)}
     #mhwCard .divTitle{display:flex;align-items:center;gap:8px}#mhwCard .divTitle .charEditBtn{margin-left:auto}
     .mhwWhen{color:var(--sub);font-family:'Gowun Dodum',sans-serif;font-size:11px;font-weight:400}
+    .asStatusChips{display:flex;flex-wrap:wrap;gap:6px}.asStatusChip{border:1.4px solid var(--line);border-radius:999px;background:var(--card);padding:5px 12px;font-family:'Gaegu';font-size:18px;box-shadow:1.5px 1.5px 0 rgba(47,42,40,.1)}.asStatusChip.on{background:var(--yellow)}.asStatusChip.custom{border-style:dashed}
     .mhwTools{display:flex;justify-content:flex-end;margin:-2px 0 6px}.mhwTool{border:1.2px solid var(--line);border-radius:999px;background:var(--card);font-size:12px;padding:3px 10px}.mhwTool.on{background:var(--purple)}
     .mhwChar{border-top:1px dashed var(--grid);padding:9px 0}.mhwChar:first-child{border-top:0}
     .mhwHead{display:flex;align-items:baseline;gap:6px;width:100%;border:0;background:none;padding:0;text-align:left;cursor:pointer}
@@ -2083,7 +2087,8 @@
           </div>
         </div>
         <form class="entryForm" id="asForm">
-          <div class="field"><label>제목</label><input id="asTitle" placeholder="예: 욕실 실리콘 하자 접수" maxlength="200" required></div>
+          <div class="field"><label>상태 <small style="color:var(--sub);font-size:12px;">— 제목 앞에 [상태]로 붙어요. 방문예정은 캘린더에도 보여요</small></label><div class="asStatusChips" id="asStatusChips"></div></div>
+          <div class="field"><label>제목</label><input id="asTitle" placeholder="예: 욕실 실리콘 하자" maxlength="200" required></div>
           <div class="row2" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);">
             <div class="field" style="min-width:0;"><label>날짜</label><input id="asDate" type="date" required style="width:100%;min-width:0;box-sizing:border-box;"></div>
             <div class="field" style="min-width:0;"><label>시간 (선택)</label><input id="asTime" type="time" style="width:100%;min-width:0;box-sizing:border-box;"></div>
@@ -2206,8 +2211,20 @@
           <div id="dateMiniTitle"></div>
           <button id="dateMiniNext" type="button" aria-label="다음 달">›</button>
         </div>
+        <div class="dateMiniTypeRow"><input id="dateMiniType" inputmode="numeric" autocomplete="off" placeholder="숫자로 입력: 1205 · 20261205"><button id="dateMiniTypeOk" type="button">확인</button></div>
         <div class="dateMiniGrid" id="dateMiniGrid"></div>
         <button id="dateMiniClear" type="button" class="cancel" style="width:100%;margin-top:8px;font-size:15px;padding:7px;">선택 해제</button>
+      </div>
+    </div>
+    <div id="monthPickerBg" hidden>
+      <div class="dateMiniPicker monthPicker" id="monthPicker" role="dialog" aria-label="달 고르기">
+        <div class="dateMiniHead">
+          <button id="monthPickerPrev" type="button" aria-label="이전 해">‹</button>
+          <div id="monthPickerTitle"></div>
+          <button id="monthPickerNext" type="button" aria-label="다음 해">›</button>
+        </div>
+        <div class="monthPickerGrid" id="monthPickerGrid"></div>
+        <div class="dateMiniTypeRow"><input id="monthPickerType" inputmode="numeric" autocomplete="off" placeholder="숫자로: 202503 · 2503"><button id="monthPickerTypeOk" type="button">이동</button></div>
       </div>
     </div>
 
@@ -2272,6 +2289,7 @@
           </div>
           <div class="moneyCheckRow moneyExpenseOnly">
             <label class="typeChip"><input type="checkbox" id="moneyEntryWaste"> 낭비</label>
+            <label class="typeChip"><input type="checkbox" id="moneyEntryShare"> 공유</label>
             <label class="typeChip" id="moneyInstallmentRow" style="justify-content:flex-start">
               <input type="checkbox" id="moneyEntryInstallment"> 할부
               <input id="moneyEntryInstallmentMonths" type="number" min="2" max="60" inputmode="numeric" placeholder="개월" hidden style="width:52px;padding:4px 6px;border:1.3px solid var(--line);border-radius:8px;background:var(--card);font-size:14px;font-family:'Gowun Dodum',sans-serif;">
@@ -4770,7 +4788,7 @@
         else apply();
       }
       $('#openBigCalendarWidget')?.addEventListener('click',()=>setInAppWidgetMode(true));
-      $('#exitBigCalendarWidget')?.addEventListener('click',()=>setInAppWidgetMode(false));$('#monthTitle')?.addEventListener('click',()=>{document.querySelector('#calendar')?.scrollIntoView({behavior:'smooth',block:'start'});});$('#prevMonth').onclick=()=>moveCalendarMonth(-1);$('#nextMonth').onclick=()=>moveCalendarMonth(1);$('#calendarTodayBtn')&&($('#calendarTodayBtn').onclick=goCalendarToday);function positionCalMenu(pop,btn){const rect=btn.getBoundingClientRect();const margin=10,gap=6;const pw=pop.offsetWidth||210;let left=rect.left;let top=rect.bottom+gap;left=Math.min(Math.max(left,margin),window.innerWidth-pw-margin);if(top+((pop.offsetHeight||120))>window.innerHeight-margin)top=Math.max(margin,rect.top-gap-(pop.offsetHeight||120));pop.style.left=Math.round(left)+'px';pop.style.top=Math.round(top)+'px'}
+      $('#exitBigCalendarWidget')?.addEventListener('click',()=>setInAppWidgetMode(false));$('#monthTitle')?.addEventListener('click',e=>window.openMonthPicker?.(e.currentTarget,view,(y,m)=>{const diff=(y-view.getFullYear())*12+(m-view.getMonth());if(diff)moveCalendarMonth(diff)}));$('#prevMonth').onclick=()=>moveCalendarMonth(-1);$('#nextMonth').onclick=()=>moveCalendarMonth(1);$('#calendarTodayBtn')&&($('#calendarTodayBtn').onclick=goCalendarToday);function positionCalMenu(pop,btn){const rect=btn.getBoundingClientRect();const margin=10,gap=6;const pw=pop.offsetWidth||210;let left=rect.left;let top=rect.bottom+gap;left=Math.min(Math.max(left,margin),window.innerWidth-pw-margin);if(top+((pop.offsetHeight||120))>window.innerHeight-margin)top=Math.max(margin,rect.top-gap-(pop.offsetHeight||120));pop.style.left=Math.round(left)+'px';pop.style.top=Math.round(top)+'px'}
       function closeCalMenus(){['calDisplayMenu','calFilterMenu','calSearchMenu'].forEach(id=>{const el=$('#'+id);if(el)el.hidden=true});$('#calMenuBg')&&($('#calMenuBg').hidden=true);$('#calDisplayBtn')?.classList.remove('on');$('#calFilterBtn')?.classList.remove('on');$('#calSearchBtn')?.classList.remove('on')}
       function openCalMenu(menuId,btnId){const pop=$('#'+menuId),btn=$('#'+btnId);if(!pop||!btn)return;const wasOpen=!pop.hidden;closeCalMenus();if(wasOpen)return;pop.hidden=false;$('#calMenuBg')&&($('#calMenuBg').hidden=false);btn.classList.add('on');positionCalMenu(pop,btn)}
       $('#calDisplayBtn')?.addEventListener('click',()=>openCalMenu('calDisplayMenu','calDisplayBtn'));
@@ -5636,8 +5654,17 @@
       // ── 하자·AS 기록 (공유 앱과 같은 일정 DB, '공유 분류'=하자·AS) ──
       let asListCache=[], editingAsId=null, asSaving=false;
       const AS_NOTE_DEFAULT='공유 앱(언니와 같이 보는 앱)의 하자·AS 기록과 같은 곳에 저장돼요.';
+      const AS_STATUSES=['접수','방문예정','처리중','교체완료','완료'];
+      let asStatus='';
+      function splitAsTitle(t){const m=String(t||'').match(/^\s*\[([^\]]*)\]\s*/);return m?{status:m[1].trim(),title:String(t).slice(m[0].length)}:{status:'',title:String(t||'')}}
+      function renderAsStatus(){
+        const wrap=$('#asStatusChips');if(!wrap)return;
+        const list=asStatus&&!AS_STATUSES.includes(asStatus)?[...AS_STATUSES,asStatus]:AS_STATUSES;
+        wrap.innerHTML=list.map(s=>`<button type="button" class="asStatusChip${s===asStatus?' on':''}${AS_STATUSES.includes(s)?'':' custom'}" data-as-status="${escAttr(s)}">${escapeHTML(s)}</button>`).join('');
+      }
+      $('#asStatusChips')?.addEventListener('click',e=>{const b=e.target.closest('[data-as-status]');if(!b)return;asStatus=asStatus===b.dataset.asStatus?'':b.dataset.asStatus;renderAsStatus()});
       function resetAsForm(){
-        editingAsId=null;
+        editingAsId=null;asStatus='';renderAsStatus();
         $('#asTitle').value='';$('#asDate').value=key(today);$('#asTime').value='';$('#asMemo').value='';
         $('#asSheetTitle').textContent='하자·AS 기록';
         $('#asSaveBtn').textContent='기록 저장';
@@ -5674,7 +5701,7 @@
       async function saveAsEntry(e){
         e.preventDefault();
         if(asSaving)return;
-        const title=$('#asTitle').value.trim(), date=$('#asDate').value, time=$('#asTime').value, memo=$('#asMemo').value;
+        const rawTitle=splitAsTitle($('#asTitle').value.trim()), status=asStatus||rawTitle.status, title=(status?`[${status}]`:'')+rawTitle.title.trim(), date=$('#asDate').value, time=$('#asTime').value, memo=$('#asMemo').value;
         if(!title||!date)return;
         if(!hasPaperConfig()){$('#asNote').textContent='설정 메뉴에서 Worker 주소와 SECRET Key를 먼저 저장해 주세요.';return}
         asSaving=true;$('#asNote').textContent='저장 중...';
@@ -5810,7 +5837,7 @@
         const item=e.target.closest('[data-as-id]');if(!item)return;
         const r=asListCache.find(x=>x.id===item.dataset.asId);if(!r)return;
         editingAsId=r.id;
-        $('#asTitle').value=r.title||'';$('#asDate').value=r.date||key(today);$('#asTime').value=r.time||'';$('#asMemo').value=r.memo||'';
+        {const sp=splitAsTitle(r.title);asStatus=sp.status;renderAsStatus();$('#asTitle').value=sp.title;}$('#asDate').value=r.date||key(today);$('#asTime').value=r.time||'';$('#asMemo').value=r.memo||'';
         $('#asSheetTitle').textContent='하자·AS 기록 수정';
         $('#asSaveBtn').textContent='수정 저장';
         $('#asNote').textContent='수정 중 — 저장하면 공유 앱에도 바로 반영돼요.';
@@ -6358,6 +6385,7 @@
         if(!input||input.disabled)return;
         dmTarget=input;
         dmView=input.value?new Date(input.value+'T00:00:00'):new Date();
+        const typed=document.getElementById('dateMiniType');if(typed){typed.value='';typed.classList.remove('bad')}
         const bg=document.getElementById('dateMiniPickerBg');
         if(!bg)return;
         bg.hidden=false;
@@ -6369,6 +6397,68 @@
         if(bg)bg.hidden=true;
         dmTarget=null;
       }
+      // 숫자 날짜 읽기: 1205 → 올해(보고 있는 해) 12월 5일, 261205 → 2026-12-05, 20261205 → 2026-12-05 (점·대시·공백 무시)
+      function dmParseTyped(text){
+        const raw=String(text||'').trim();if(!raw)return '';
+        let y,m,d;const parts=raw.split(/[^0-9]+/).filter(Boolean);
+        if(parts.length>=2){
+          if(parts.length===3){y=Number(parts[0]);m=Number(parts[1]);d=Number(parts[2]);if(y<100)y+=2000}
+          else{y=dmView.getFullYear();m=Number(parts[0]);d=Number(parts[1])}
+        }else{
+          const n=parts[0]||'';
+          if(n.length===8){y=+n.slice(0,4);m=+n.slice(4,6);d=+n.slice(6)}
+          else if(n.length===6){y=2000+(+n.slice(0,2));m=+n.slice(2,4);d=+n.slice(4)}
+          else if(n.length===4||n.length===3){y=dmView.getFullYear();m=+n.slice(0,n.length-2);d=+n.slice(-2)}
+          else if(n.length<=2){y=dmView.getFullYear();m=dmView.getMonth()+1;d=+n}
+          else return '';
+        }
+        const dt=new Date(y,m-1,d);
+        if(!y||!m||!d||dt.getFullYear()!==y||dt.getMonth()!==m-1||dt.getDate()!==d)return '';
+        return dmKey(dt);
+      }
+      function dmApplyTyped(){
+        const input=document.getElementById('dateMiniType');if(!input||!dmTarget)return;
+        const k=dmParseTyped(input.value);
+        if(!k){input.classList.add('bad');return}
+        dmTarget.value=k;
+        dmTarget.dispatchEvent(new Event('input',{bubbles:true}));
+        dmTarget.dispatchEvent(new Event('change',{bubbles:true}));
+        dmClose();
+      }
+
+      // 달 고르기 창 (캘린더·가계부 제목, 날짜 고르기 창 제목에서 연다)
+      let mpYear=new Date().getFullYear(), mpSel=null, mpOnPick=null, mpAnchor=null;
+      function mpRender(){
+        const grid=document.getElementById('monthPickerGrid'), title=document.getElementById('monthPickerTitle');if(!grid||!title)return;
+        title.textContent=`${mpYear}년`;
+        const now=new Date();
+        grid.innerHTML=Array.from({length:12},(_,i)=>`<button type="button" data-mp-month="${i}" class="${mpSel&&mpSel.y===mpYear&&mpSel.m===i?'sel':''} ${now.getFullYear()===mpYear&&now.getMonth()===i?'now':''}">${i+1}월</button>`).join('');
+      }
+      function mpClose(){const bg=document.getElementById('monthPickerBg');if(bg)bg.hidden=true;mpOnPick=null;mpAnchor=null}
+      function mpPick(y,m){const fn=mpOnPick;mpClose();if(fn)fn(y,m)}
+      window.openMonthPicker=function(anchor,current,onPick){
+        const bg=document.getElementById('monthPickerBg'), pop=document.getElementById('monthPicker');if(!bg||!pop)return;
+        const c=current instanceof Date&&!isNaN(current)?current:new Date();
+        mpYear=c.getFullYear();mpSel={y:c.getFullYear(),m:c.getMonth()};mpOnPick=onPick;mpAnchor=anchor;
+        const t=document.getElementById('monthPickerType');if(t){t.value='';t.classList.remove('bad')}
+        bg.hidden=false;mpRender();
+        pop.style.visibility='hidden';
+        requestAnimationFrame(()=>{
+          const rect=(anchor||document.body).getBoundingClientRect();const margin=10,gap=6;const pw=pop.offsetWidth||266,ph=pop.offsetHeight||230;
+          let left=rect.left+rect.width/2-pw/2, top=rect.bottom+gap;
+          if(top+ph>window.innerHeight-margin)top=Math.max(margin,rect.top-gap-ph);
+          left=Math.min(Math.max(left,margin),window.innerWidth-pw-margin);
+          pop.style.left=Math.round(left)+'px';pop.style.top=Math.round(top)+'px';pop.style.visibility='visible';
+        });
+      };
+      function mpApplyTyped(){
+        const t=document.getElementById('monthPickerType');if(!t)return;
+        const parts=t.value.trim().split(/[^0-9]+/).filter(Boolean);let y,m;
+        if(parts.length>=2){y=+parts[0];m=+parts[1];if(y<100)y+=2000}
+        else{const n=parts[0]||'';if(n.length===6){y=+n.slice(0,4);m=+n.slice(4)}else if(n.length===4){y=2000+(+n.slice(0,2));m=+n.slice(2)}else if(n.length&&n.length<=2){y=mpYear;m=+n}}
+        if(!y||!m||m<1||m>12){t.classList.add('bad');return}
+        mpPick(y,m-1);
+      }
 
       document.addEventListener('DOMContentLoaded',()=>{
         document.getElementById('dateMiniGrid')?.addEventListener('click',e=>{
@@ -6379,6 +6469,17 @@
           dmTarget.dispatchEvent(new Event('change',{bubbles:true}));
           dmClose();
         });
+        document.getElementById('dateMiniTypeOk')?.addEventListener('click',dmApplyTyped);
+        document.getElementById('dateMiniType')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();dmApplyTyped()}});
+        document.getElementById('dateMiniType')?.addEventListener('input',e=>{e.target.classList.remove('bad');const k=dmParseTyped(e.target.value);if(k&&String(e.target.value).replace(/\D/g,'').length>=4){const d=new Date(k+'T00:00:00');if(d.getMonth()!==dmView.getMonth()||d.getFullYear()!==dmView.getFullYear()){dmView=new Date(d.getFullYear(),d.getMonth(),1);dmRender()}document.querySelectorAll('#dateMiniGrid [data-dm-date]').forEach(b=>b.classList.toggle('typed',b.dataset.dmDate===k))}});
+        document.getElementById('dateMiniTitle')?.addEventListener('click',e=>window.openMonthPicker(e.currentTarget,dmView,(y,m)=>{dmView=new Date(y,m,1);dmRender()}));
+        document.getElementById('monthPickerGrid')?.addEventListener('click',e=>{const b=e.target.closest('[data-mp-month]');if(b)mpPick(mpYear,Number(b.dataset.mpMonth))});
+        document.getElementById('monthPickerPrev')?.addEventListener('click',()=>{mpYear--;mpRender()});
+        document.getElementById('monthPickerNext')?.addEventListener('click',()=>{mpYear++;mpRender()});
+        document.getElementById('monthPickerTypeOk')?.addEventListener('click',mpApplyTyped);
+        document.getElementById('monthPickerType')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();mpApplyTyped()}});
+        document.getElementById('monthPickerType')?.addEventListener('input',e=>e.target.classList.remove('bad'));
+        document.getElementById('monthPickerBg')?.addEventListener('click',e=>{if(e.target.id==='monthPickerBg')mpClose()});
         document.getElementById('dateMiniPrev')?.addEventListener('click',()=>{dmView=new Date(dmView.getFullYear(),dmView.getMonth()-1,1);dmRender();});
         document.getElementById('dateMiniNext')?.addEventListener('click',()=>{dmView=new Date(dmView.getFullYear(),dmView.getMonth()+1,1);dmRender();});
         document.getElementById('dateMiniClear')?.addEventListener('click',()=>{
@@ -6575,7 +6676,7 @@
         const title=$('#moneyEntryTitle')?.value||'';
         const suggestion=findMoneySuggestion(title,currentMoneyType);
         if(!suggestion)return;
-        if(suggestion.category&&!moneySubjectTouched)setSelectValue($('#moneyEntrySubject'),suggestion.category);
+        if(suggestion.category&&!moneySubjectTouched){setSelectValue($('#moneyEntrySubject'),suggestion.category);syncMoneyShareFields()}
         if(suggestion.card&&!moneyCardTouched)setSelectValue($('#moneyEntryCard'),suggestion.card);
         const status=$('#moneyEntryStatus');
         if(status&&(suggestion.category||suggestion.card))status.textContent=`기존 기록 기준으로 ${suggestion.category||'분류'}${suggestion.card?' / '+suggestion.card:''} 추천했어요.`;
@@ -6649,7 +6750,9 @@
         $('#moneyCategorySheetList').innerHTML=calc+kindHtml+(rows||'<p class="moneyEmpty">공유 지출이 없어요.</p>');
         $('#moneyCategorySheet').hidden=false;
       }
+      let moneyShareSavedSubject='';
       function syncMoneyShareFields(){
+        const shareBox=$('#moneyEntryShare');if(shareBox)shareBox.checked=$('#moneyEntrySubject')?.value==='공유';
         const wrap=$('.moneyShareOnly');if(!wrap)return;
         const isExpense=(editingMoneyRecord?editingMoneyRecord.type:currentMoneyType)!=='income';
         wrap.hidden=!(isExpense&&$('#moneyEntrySubject')?.value==='공유');
@@ -7136,7 +7239,7 @@
         $('#moneyEntryWaste')&&( $('#moneyEntryWaste').checked=false);
         $('#moneyEntryDone')&&( $('#moneyEntryDone').checked=true);
         resetMoneyInstallmentInputs();
-        fillMoneyShareFields(null);
+        moneyShareSavedSubject='';fillMoneyShareFields(null);
         const status=$('#moneyEntryStatus');if(status)status.textContent='저장 후 현재 월 가계부가 자동으로 갱신됩니다.';
       }
       function openMoneyEdit(record){
@@ -7156,7 +7259,7 @@
         $('#moneyEntryWaste')&&( $('#moneyEntryWaste').checked=!!record.waste);
         $('#moneyEntryDone')&&( $('#moneyEntryDone').checked=record.done!==false);
         resetMoneyInstallmentInputs();
-        fillMoneyShareFields(record);
+        moneyShareSavedSubject='';fillMoneyShareFields(record);
         $('#moneyInstallmentRow')&&($('#moneyInstallmentRow').hidden=!!record.installmentGroup);
         const status=$('#moneyEntryStatus');if(status)status.textContent=record.installmentGroup?'할부로 나눠 기록된 항목이에요. 이 달만 수정하거나, 할부 전체를 삭제할 수 있어요.':'수정 후 Notion에 반영됩니다. "할부"를 체크하면 이 기록을 할부로 바꿀 수 있어요.';
         updateMoneyHistoryButton(record);
@@ -7409,7 +7512,7 @@
       $$('[data-money-filter]').forEach(btn=>btn.addEventListener('click',()=>btn.dataset.moneyFilter==='share'?showShareDetail():showMoneyCategoryDetail(btn.dataset.moneyFilter)));
       $('#closeMoneyCategorySheet')?.addEventListener('click',()=>{const s=$('#moneyCategorySheet');if(s)s.hidden=true});
       const moneyCategorySheetBg=$('#moneyCategorySheet');if(moneyCategorySheetBg)moneyCategorySheetBg.addEventListener('click',e=>{if(e.target===moneyCategorySheetBg)moneyCategorySheetBg.hidden=true});
-      $('#moneyMonthTitle')?.addEventListener('click',()=>{window.scrollTo({top:0,behavior:'smooth'});});
+      $('#moneyMonthTitle')?.addEventListener('click',e=>window.openMonthPicker?.(e.currentTarget,moneyView,(y,m)=>{const diff=(y-moneyView.getFullYear())*12+(m-moneyView.getMonth());if(diff)moveMoneyMonth(diff)}));
       $('#closeMoneyEntry')?.addEventListener('click',closeMoneySheet);
       $('#deleteMoneyEntry')?.addEventListener('click',deleteMoneyEntry);
       $('#deleteMoneyInstallmentGroup')?.addEventListener('click',deleteMoneyInstallmentGroup);
@@ -7437,6 +7540,13 @@
       $('#moneyEntryAmount')?.addEventListener('blur',formatAmountInput);
       $('#moneyEntryAmount')?.addEventListener('focus',normalizeAmountInputBeforeCalc);
       $('#moneyEntrySubject')?.addEventListener('change',()=>{moneySubjectTouched=true;syncMoneyShareFields()});
+      // 낭비 옆 '공유' 체크: 켜면 분류를 공유로, 끄면 켜기 전 분류로 되돌린다
+      $('#moneyEntryShare')?.addEventListener('change',e=>{
+        const sel=$('#moneyEntrySubject');if(!sel)return;
+        if(e.target.checked){if(sel.value!=='공유')moneyShareSavedSubject=sel.value;setSelectValue(sel,'공유')}
+        else setSelectValue(sel,moneyShareSavedSubject==='공유'?'':moneyShareSavedSubject);
+        moneySubjectTouched=true;syncMoneyShareFields();
+      });
       $('#moneyCategorySheetList')?.addEventListener('click',e=>{
         if(e.target.closest('a'))return;const row=e.target.closest('[data-share-edit]');if(!row)return;
         const rec=moneyRecords.find(r=>r.id===row.dataset.shareEdit);if(!rec)return;
