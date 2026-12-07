@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
   <title>Paper Log</title>
   <script>
+    // 일정·하자AS를 직접 추가·수정·삭제한 뒤 공유 앱에 알려 시은 님께 알림이 가게 한다. 실패해도 저장 흐름은 막지 않음(비밀값 안 보냄)
+    window.notifyShareApp=function(id,action){
+      try{if(!id)return;fetch('https://share.hyunra.kr/api/notify-paperlog',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:String(id),action}),keepalive:true}).catch(()=>{})}catch(e){}
+    };
     document.addEventListener('touchmove', function(e){ if(e.touches && e.touches.length > 1) e.preventDefault(); }, { passive:false });
     document.addEventListener('gesturestart', function(e){ e.preventDefault(); });
   </script>
@@ -3387,9 +3391,10 @@
             const res=await window.paperLog.fetch(path,{method:'PATCH',body:JSON.stringify(body)});
             const data=await res.json().catch(()=>({}));
             if(!res.ok||data.ok===false)throw new Error(data.message||data.error||'수정 실패');
+            if(editingCalendarRecord.type==='schedule')window.notifyShareApp?.(editingCalendarRecord.id,'edit');
             if(status)status.textContent='Notion에 기록을 수정했어요.';
           }else{
-            if($('#addSchedule').checked)await window.paperLog.fetch('/api/schedule',{method:'POST',body:JSON.stringify({title:p.title,date:p.date,endDate:p.endDate,time:p.time,category:p.category||'개인일정',projectPageId:p.projectPageId,memoTags:p.memoTags,shareHidden:!!$('#entryShareHidden')?.checked})});
+            if($('#addSchedule').checked){const sres=await window.paperLog.fetch('/api/schedule',{method:'POST',body:JSON.stringify({title:p.title,date:p.date,endDate:p.endDate,time:p.time,category:p.category||'개인일정',projectPageId:p.projectPageId,memoTags:p.memoTags,shareHidden:!!$('#entryShareHidden')?.checked})});const sdata=await sres.clone().json().catch(()=>({}));if(sres.ok&&sdata.ok!==false)window.notifyShareApp?.(sdata.page?.id,'add')}
             if($('#addTodo').checked)await window.paperLog.fetch('/api/todo',{method:'POST',body:JSON.stringify({title:p.title,date:p.date,endDate:p.endDate,done:false,memo:p.memo||'',category:p.todoKind==='personal'?'개인':'업무',projectPageId:getTodoProjectPageId()})});
             if($('#addDaily')?.checked)await window.paperLog.fetch('/api/daily',{method:'POST',body:JSON.stringify({title:dailyTitle,date:p.date,mood:p.mood,text:p.dailyText})});
             if(status)status.textContent='Notion에 새 기록을 저장했어요.';
@@ -3752,6 +3757,7 @@
           const res=await window.paperLog.fetch(path,{method:'DELETE',body:JSON.stringify({id:editingCalendarRecord.id})});
           const data=await res.json().catch(()=>({}));
           if(!res.ok||data.ok===false)throw new Error(data.message||data.error||'삭제 실패');
+          if(editingCalendarRecord.type==='schedule')window.notifyShareApp?.(editingCalendarRecord.id,'delete');
           $('#entrySheet').hidden=true;
           editingCalendarRecord=null;
           await loadCalendarFromWorker(true);
@@ -4591,6 +4597,7 @@
           const res=await window.paperLog.fetch(path,{method:'PATCH',body:JSON.stringify({id,canceled:next})});
           const data=await res.json().catch(()=>({}));
           if(!res.ok||data.ok===false)throw new Error(data.message||data.error||'취소 상태 저장 실패');
+          if(type==='schedule')window.notifyShareApp?.(id,'edit');
           const status=$('#syncStatus');if(status)status.textContent='취소 상태를 Notion에 반영했어요.';
         }catch(err){
           items.forEach(x=>x.canceled=prev);
@@ -5728,6 +5735,7 @@
           if(res.status===404||res.status===405)throw new Error('Worker를 새로 배포해야 저장할 수 있어요.');
           const data=await res.json().catch(()=>({}));
           if(!res.ok||data.ok===false)throw new Error(data.message||data.error||'저장 실패');
+          window.notifyShareApp?.(editingAsId||data.record?.id,editingAsId?'edit':'add');
           resetAsForm();
           $('#asNote').textContent='저장했어요. 달력에도 같이 보여요.';
           loadAsList();
