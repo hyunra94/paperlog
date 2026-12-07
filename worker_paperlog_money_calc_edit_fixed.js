@@ -15,6 +15,21 @@ export default {
       const url = new URL(request.url);
       const clientKey = request.headers.get("x-paper-log-key") || url.searchParams.get("key");
 
+      // 공유 앱 Worker가 '다른 사람이 공유 일정·하자AS를 바꿨다'고 알려 주는 창구. 공유 앱 전용 키(SHARE_NOTIFY_KEY)로만 받는다.
+      if (url.pathname === "/api/push/shared-notify" && request.method === "POST") {
+        const key = request.headers.get("x-share-notify-key") || "";
+        if (!env.SHARE_NOTIFY_KEY || key !== env.SHARE_NOTIFY_KEY) return json({ ok: false, error: "Unauthorized" }, 401, cors);
+        const b = await request.json().catch(() => ({}));
+        const s = (v, n) => String(v || "").slice(0, n);
+        const result = await sendPushToAll(env, {
+          title: s(b.title, 80) || "공유 일정이 바뀌었어요",
+          body: s(b.body, 300),
+          tag: s(b.tag, 60) || "shared",
+          url: b.kind === "as" ? "./?open=as" : "./?tab=calendar",
+        });
+        return json({ ok: true, sent: result.sent }, 200, cors);
+      }
+
       if (clientKey !== env.SECRET_KEY) {
         return json({
           ok: false,
