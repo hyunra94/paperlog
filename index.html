@@ -7,7 +7,7 @@
   <script>
     // 일정·하자AS를 직접 추가·수정·삭제한 뒤 공유 앱에 알려 시은 님께 알림이 가게 한다. 실패해도 저장 흐름은 막지 않음(비밀값 안 보냄)
     window.notifyShareApp=function(id,action){
-      try{if(!id)return;fetch('https://share.hyunra.kr/api/notify-paperlog',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:String(id),action}),keepalive:true}).catch(()=>{})}catch(e){}
+      try{if(!id)return;fetch('https://paperlog-share.hyunra94.workers.dev/api/notify-paperlog',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:String(id),action}),keepalive:true}).catch(()=>{})}catch(e){}
     };
     document.addEventListener('touchmove', function(e){ if(e.touches && e.touches.length > 1) e.preventDefault(); }, { passive:false });
     document.addEventListener('gesturestart', function(e){ e.preventDefault(); });
