@@ -2143,7 +2143,7 @@
       <section class="sheet mecSheet" aria-labelledby="mecTitle">
         <div class="handle"></div>
         <div class="sheetHead">
-          <h3 id="mecTitle">메이플 달력 <small class="mecSub">이벤트 · 캐시샵 · 점검 · 업데이트</small></h3>
+          <h3 id="mecTitle">메이플 달력 <small class="mecSub">특별 일정 · 이벤트 · 캐시샵 · 점검 · 업데이트</small></h3>
           <button class="icon" id="closeMapleCal" type="button" aria-label="닫기">×</button>
         </div>
         <div class="mecNav">
@@ -2161,7 +2161,7 @@
           </div>
           <div class="mecSide">
             <div class="mecBox">
-              <p class="groupT"><span class="pink">곧 끝나요</span> <small class="mecSub">7일 안 · 이벤트·캐시샵</small></p>
+              <p class="groupT"><span class="pink">곧 끝나요</span> <small class="mecSub">7일 안 · 특별 일정은 2주 전부터</small></p>
               <ul class="mecList" id="mecSoonL"></ul>
             </div>
             <div class="mecBox">
@@ -5946,10 +5946,14 @@
       // ── 메이플 달력: mapleboss Worker의 /api/calendar(넥슨 이벤트·캐시샵·점검·업데이트 공지)를 월간 막대 달력으로 ──
       (function(){
         const BASE='https://mapleboss.hyunra94.workers.dev', CK='paperlog_maple_cal_v2', OK_KEY='paperlog_maple_cal_types';
-        const TYPES={event:'이벤트',cash:'캐시샵',maint:'점검·패치',update:'업데이트'};
-        const TCOL={cash:'#ecbfd6',maint:'#b7c6e6',update:'#a9dccf'};
+        const TYPES={special:'특별 일정',event:'이벤트',cash:'캐시샵',maint:'점검·패치',update:'업데이트'};
+        const TCOL={special:'#cdb6ea',cash:'#ecbfd6',maint:'#b7c6e6',update:'#a9dccf'};
+        // 넥슨 공지 API에 안 나오는 일정(쇼케이스 등)은 여기에 직접 적는다. 지난 일정은 지워도 된다.
+        const SPECIAL=[
+          {id:'sp-2026-winter-showcase',type:'special',title:'겨울 쇼케이스 \'셀렉션\' (킨텍스 · 넥슨 라이브/유튜브 생중계)',url:'https://maplestory.nexon.com/promotion/event/2026/20261112/event01',start:'2026-12-12T16:00',end:'2026-12-12T16:00'}
+        ];
         const EV_PAL=['#f4d98b','#f3c79b','#cfe3a9','#f2dfb0','#e8cf9a','#d9e6b7'];
-        const ICON={event:'🍁',cash:'💎',maint:'🔧',update:'✨'};
+        const ICON={special:'🎤',event:'🍁',cash:'💎',maint:'🔧',update:'✨'};
         const WD=['일','월','화','수','목','금','토'];
         const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const dn=(y,m,d)=>Math.floor(Date.UTC(y,m,d)/864e5);
@@ -5958,10 +5962,10 @@
         const pd=s=>dn(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10));
         const todayN=()=>{const t=new Date();return dn(t.getFullYear(),t.getMonth(),t.getDate())};
         let on;try{on=JSON.parse(localStorage.getItem(OK_KEY)||'null')}catch(e){}
-        if(!on||typeof on!=='object')on={event:true,cash:true,maint:true,update:true};
+        on={special:true,event:true,cash:true,maint:true,update:true,...(on&&typeof on==='object'?on:{})};
         let items=[],updated='',vy,vm,sel,loading=false;
         function setData(list,at){
-          items=list.filter(i=>i&&TYPES[i.type]&&i.start&&i.end).map(i=>{const n=parseInt(String(i.id).replace(/\D/g,''),10)||0;return{...i,s:pd(i.start),e:pd(i.end),st:i.start.slice(11,16),et:i.end.slice(11,16),c:i.type==='event'?EV_PAL[n%EV_PAL.length]:TCOL[i.type]}});
+          items=[...list.filter(i=>i&&!SPECIAL.some(x=>x.id===i.id)),...SPECIAL].filter(i=>i&&TYPES[i.type]&&i.start&&i.end).map(i=>{const n=parseInt(String(i.id).replace(/\D/g,''),10)||0;return{...i,s:pd(i.start),e:pd(i.end),st:i.start.slice(11,16),et:i.end.slice(11,16),c:i.type==='event'?EV_PAL[n%EV_PAL.length]:TCOL[i.type]}});
           items.sort((a,b)=>a.s-b.s||(b.e-b.s)-(a.e-a.s));
           updated=at||'';
         }
@@ -5997,7 +6001,7 @@
             // 같은 종류·같은 기간(캐시샵 여러 개 등)은 한 막대로 묶는다
             const groups=new Map();
             for(const i of list)if(i.s<=we&&i.e>=ws){const k=i.type+i.s+'-'+i.e;groups.has(k)?groups.get(k).n++:groups.set(k,{...i,n:0})}
-            const segs=[...groups.values()].sort((a,b)=>((a.e-a.s)>45)-((b.e-b.s)>45)||(a.type==='event')-(b.type==='event')||a.s-b.s||(b.e-b.s)-(a.e-a.s));
+            const segs=[...groups.values()].sort((a,b)=>(b.type==='special')-(a.type==='special')||((a.e-a.s)>45)-((b.e-b.s)>45)||(a.type==='event')-(b.type==='event')||a.s-b.s||(b.e-b.s)-(a.e-a.s));
             const lanes=[],placed=[];
             for(const it of segs){const a=Math.max(it.s,ws),b=Math.min(it.e,we);let l=0;while(lanes[l]&&lanes[l].some(([x,y])=>a<=y&&b>=x))l++;(lanes[l]=lanes[l]||[]).push([a,b]);placed.push({it,a,b,l})}
             const hidden=placed.filter(p=>p.l>=MAX),rows=1+Math.min(lanes.length,MAX)+(hidden.length?1:0);
@@ -6023,7 +6027,7 @@
           $('#mecDayT').textContent=`${m+1}월 ${d}일 ${WD[dow(sel)]}요일${sel===T?' · 오늘':''}`;
           const day=list.filter(i=>i.s<=sel&&i.e>=sel).sort((a,b)=>a.e-b.e);
           $('#mecDayL').innerHTML=day.length?day.map(i=>row(i,T)).join(''):'<li class="mecEmpty">이날은 표시할 일정이 없어요.</li>';
-          const soon=list.filter(i=>i.s!==i.e&&i.s<=T&&i.e>=T&&i.e-T<=7).sort((a,b)=>a.e-b.e);
+          const soon=list.filter(i=>(i.s!==i.e&&i.s<=T&&i.e>=T&&i.e-T<=7)||(i.type==='special'&&i.e>=T&&i.s-T<=14)).sort((a,b)=>(b.type==='special')-(a.type==='special')||a.e-b.e);
           $('#mecSoonL').innerHTML=soon.length?soon.map(i=>row(i,T)).join(''):'<li class="mecEmpty">일주일 안에 끝나는 게 없어요.</li>';
         }
         function render(){chips();grid();side()}
