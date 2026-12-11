@@ -1813,6 +1813,15 @@
     .mecEmpty{padding:8px 0;color:var(--sub);font-size:12.5px}
     @media(min-width:900px){.mecBody{grid-template-columns:minmax(0,1fr) 300px}.mecWk{min-height:92px}.mecDay{min-height:86px}.mecBar{font-size:12px}}
   </style>
+<style>
+    .habitEditRow .hbSum{grid-column:1/-1;margin:-2px 4px 0;font-size:12px;color:var(--sub)}.habitEditRow .hbSum:empty{display:none}
+    .hbPanel{grid-column:1/-1;display:grid;gap:8px;padding:10px;border:1.3px dashed rgba(47,42,40,.35);border-radius:14px;background:#fffaf2}
+    .hbPanel[hidden]{display:none}.hbPanel>div{display:flex;flex-wrap:wrap;gap:5px}
+    .hbPanel:not([data-rep=week]) .hbWeek,.hbPanel:not([data-rep=month]) .hbMonth,.hbPanel[data-rep=off] .hbTime{display:none!important}
+    .hbChip{min-width:34px;padding:4px 8px;border:1.3px solid var(--line);border-radius:999px;background:var(--card);font-family:'Gaegu';font-size:16px;line-height:1.1}
+    .hbChip[aria-pressed=true]{background:var(--yellow)}.hbMonth .hbChip{min-width:32px;padding:3px 0;font-size:15px}
+    .hbTime{display:flex;align-items:center;gap:8px;font-family:'Gaegu';font-size:18px}.hbTime input{padding:6px 10px;border:1.4px solid var(--line);border-radius:10px;background:var(--card);font:inherit;font-size:15px}
+  </style>
 </head>
 <body>
 
@@ -6115,6 +6124,31 @@
       function getHabitChecks(){try{const v=localStorage.getItem(HABIT_CHECK_KEY);return v?JSON.parse(v):{}}catch{return {}}}
       function saveHabitChecks(checks){try{localStorage.setItem(HABIT_CHECK_KEY,JSON.stringify(checks))}catch(e){console.warn('해빗 체크 저장 실패',e)}}
       function habitCheckKey(habitId,dateKey){return `${habitId}__${dateKey}`}
+      // 해빗 알림: {rep:'off'|'day'|'week'|'month', days:[0~6, 0=일], dates:[1~31, 32=말일], time:'HH:MM'}
+      const HABIT_WD=['일','월','화','수','목','금','토'];
+      function habitAlarmText(a){
+        if(!a||!a.rep||a.rep==='off')return '';const t=a.time||'09:00';
+        if(a.rep==='day')return `매일 ${t}`;
+        if(a.rep==='week'){const d=[1,2,3,4,5,6,0].filter(x=>(a.days||[]).includes(x)).map(x=>HABIT_WD[x]).join('·');return d?`매주 ${d} ${t}`:''}
+        if(a.rep==='month'){const d=(a.dates||[]).slice().sort((x,y)=>x-y).map(x=>x===32?'말일':x+'일').join('·');return d?`매월 ${d} ${t}`:''}
+        return '';
+      }
+      // 알림은 PaperLog 서버가 보내므로, 해빗 목록(알림 설정 포함)과 체크를 서버에도 알려 둔다. 실패해도 이 기기 저장은 그대로.
+      function habitServerReady(){try{return !!(window.paperLog&&window.paperLog.getConfig&&window.paperLog.getApiBase())}catch(e){return false}}
+      async function syncHabitsToServer(habits){
+        if(!habitServerReady())return false;
+        try{
+          const checks=getHabitChecks(),keep={};const since=new Date(today);since.setDate(since.getDate()-2);
+          const sinceKey=`${since.getFullYear()}-${String(since.getMonth()+1).padStart(2,'0')}-${String(since.getDate()).padStart(2,'0')}`;
+          Object.keys(checks).forEach(k=>{if(checks[k]&&k.slice(-10)>=sinceKey)keep[k]=1});
+          const r=await window.paperLog.fetch('/api/habits',{method:'POST',body:JSON.stringify({habits:habits.map(h=>({id:h.id,name:h.name,alarm:h.alarm||null})),checks:keep})});
+          const d=await r.json().catch(()=>({}));return r.ok&&d.ok!==false;
+        }catch(e){console.warn('해빗 알림 서버 저장 실패',e);return false}
+      }
+      function syncHabitCheckToServer(id,dateKey,done){
+        if(!habitServerReady()||!getHabits().some(h=>h.id===id&&habitAlarmText(h.alarm)))return;
+        window.paperLog.fetch('/api/habits/check',{method:'POST',body:JSON.stringify({id,date:dateKey,done})}).catch(e=>console.warn('해빗 체크 서버 저장 실패',e));
+      }
 
       function getWeekDates(){
         const mon=new Date(today);
@@ -6132,7 +6166,7 @@
         const todayKey=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
         if(!habits.length){wrap.innerHTML='<p class="muted" style="padding:6px 0;">아직 해빗이 없어요. ✏️을 눌러 추가해 보세요.</p>';return;}
         const thead='<tr><th style="text-align:left;padding-left:8px;">habit</th>'+HABIT_DAY_KO.map((d,i)=>{const isToday=weekDates[i]===todayKey;const isSat=i===5,isSun=i===6;return `<th class="${(isSat||isSun)?'weekend':''}" style="${isToday?'background:var(--cal-today);':''}">${d}</th>`}).join('')+'</tr>';
-        const tbody=habits.map(h=>`<tr><td style="text-align:left;padding-left:8px;white-space:nowrap;max-width:90px;overflow:hidden;text-overflow:ellipsis;">${h.name}</td>`+weekDates.map((dk,i)=>{const ck=habitCheckKey(h.id,dk);const done=!!checks[ck];const isToday=dk===todayKey;const isSat=i===5,isSun=i===6;return `<td style="${isToday?'background:rgba(207,230,243,.28);':''}"><button class="round${done?' done':''}" data-habit-id="${h.id}" data-habit-date="${dk}" type="button" style="${(isSat||isSun)?'border-color:var(--cal-red);':''}" aria-label="${h.name} ${dk} 체크"></button></td>`}).join('')+'</tr>').join('');
+        const tbody=habits.map(h=>`<tr><td style="text-align:left;padding-left:8px;white-space:nowrap;max-width:90px;overflow:hidden;text-overflow:ellipsis;" title="${habitAlarmText(h.alarm)?'🔔 '+habitAlarmText(h.alarm):''}">${habitAlarmText(h.alarm)?'<span style="font-size:11px">🔔</span>':''}${h.name}</td>`+weekDates.map((dk,i)=>{const ck=habitCheckKey(h.id,dk);const done=!!checks[ck];const isToday=dk===todayKey;const isSat=i===5,isSun=i===6;return `<td style="${isToday?'background:rgba(207,230,243,.28);':''}"><button class="round${done?' done':''}" data-habit-id="${h.id}" data-habit-date="${dk}" type="button" style="${(isSat||isSun)?'border-color:var(--cal-red);':''}" aria-label="${h.name} ${dk} 체크"></button></td>`}).join('')+'</tr>').join('');
         wrap.innerHTML=`<table class="habit"><thead>${thead}</thead><tbody>${tbody}</tbody></table>`;
       }
 
@@ -6141,11 +6175,37 @@
         const ck=habitCheckKey(habitId,dateKey);
         checks[ck]=!checks[ck];
         saveHabitChecks(checks);
+        syncHabitCheckToServer(habitId,dateKey,!!checks[ck]);
         renderHabitTracker();
         renderDashboard();
       }
 
       let habitActionsOpen=false;
+      function habitEditRowHtml(h){
+        const a=h.alarm||{rep:'off'},rep=a.rep||'off',days=a.days||[],dates=a.dates||[];
+        const chip=(attr,v,label,on)=>`<button type="button" class="hbChip" ${attr}="${v}" aria-pressed="${on}">${label}</button>`;
+        return `<div class="habitEditRow" data-id="${h.id}" style="display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;">
+              <input class="habitEditInput" data-id="${h.id}" value="${String(h.name).replace(/"/g,'&quot;')}" style="padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font:inherit;" />
+              <button class="habitAlarmBtn icon" type="button" aria-label="알림 설정" aria-expanded="false" style="width:34px;height:34px;min-width:34px;font-size:15px;${rep!=='off'?'background:var(--yellow);':''}">🔔</button>
+              <button class="habitDelBtn bossDelete" data-id="${h.id}" type="button" aria-label="삭제">✕</button>
+              <p class="hbSum">${habitAlarmText(a)?'🔔 '+habitAlarmText(a):''}</p>
+              <div class="hbPanel" hidden data-rep="${rep}">
+                <div class="hbReps">${[['off','끄기'],['day','매일'],['week','매주'],['month','매월']].map(([k,v])=>chip('data-rep',k,v,rep===k)).join('')}</div>
+                <div class="hbWeek">${[1,2,3,4,5,6,0].map(x=>chip('data-wd',x,HABIT_WD[x],days.includes(x))).join('')}</div>
+                <div class="hbMonth">${Array.from({length:31},(_,i)=>chip('data-md',i+1,i+1,dates.includes(i+1))).join('')}${chip('data-md',32,'말일',dates.includes(32))}</div>
+                <label class="hbTime">알림 시간 <input type="time" value="${a.time||'09:00'}"></label>
+              </div>
+            </div>`;
+      }
+      function readHabitAlarm(row){
+        const p=row.querySelector('.hbPanel');if(!p)return null;
+        const rep=p.dataset.rep||'off';if(rep==='off')return null;
+        const on=sel=>[...p.querySelectorAll(sel+'[aria-pressed="true"]')];
+        const a={rep,time:p.querySelector('input[type=time]').value||'09:00'};
+        if(rep==='week')a.days=on('[data-wd]').map(b=>+b.dataset.wd);
+        if(rep==='month')a.dates=on('[data-md]').map(b=>+b.dataset.md);
+        return habitAlarmText(a)?a:null;
+      }
 
       function openHabitEditSheet(){
         const existing=$('#habitEditSheet');
@@ -6158,10 +6218,7 @@
           <div class="handle"></div>
           <div class="sheetHead"><h3>Habit 수정</h3><button id="closeHabitEdit" class="icon" type="button" style="font-size:20px;">✕</button></div>
           <div id="habitEditList" style="display:grid;gap:6px;margin-bottom:12px;">
-            ${habits.map(h=>`<div class="habitEditRow" data-id="${h.id}" style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;">
-              <input class="habitEditInput" data-id="${h.id}" value="${h.name.replace(/"/g,'&quot;')}" style="padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font:inherit;" />
-              <button class="habitDelBtn bossDelete" data-id="${h.id}" type="button" aria-label="삭제">✕</button>
-            </div>`).join('')}
+            ${habits.map(habitEditRowHtml).join('')}
           </div>
           <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:60px;">
             <input id="habitNewName" placeholder="새 해빗 이름" style="padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font:inherit;" />
@@ -6181,23 +6238,35 @@
           const name=(inp.value||'').trim();
           if(!name)return;
           const newId='h'+Date.now();
-          const row=document.createElement('div');
-          row.className='habitEditRow';
-          row.dataset.id=newId;
-          row.style.cssText='display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;';
-          row.innerHTML=`<input class="habitEditInput" data-id="${newId}" value="${name.replace(/"/g,'&quot;')}" style="padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font:inherit;" /><button class="habitDelBtn bossDelete" data-id="${newId}" type="button">✕</button>`;
-          sheet.querySelector('#habitEditList').appendChild(row);
+          const tmp=document.createElement('div');tmp.innerHTML=habitEditRowHtml({id:newId,name});
+          sheet.querySelector('#habitEditList').appendChild(tmp.firstElementChild);
           inp.value='';
           inp.focus();
         };
         sheet.querySelector('#habitEditList').addEventListener('click',e=>{
           const btn=e.target.closest('.habitDelBtn');
-          if(btn)btn.closest('.habitEditRow').remove();
+          if(btn){btn.closest('.habitEditRow').remove();return}
+          const row=e.target.closest('.habitEditRow');if(!row)return;
+          const ab=e.target.closest('.habitAlarmBtn');
+          if(ab){const p=row.querySelector('.hbPanel');p.hidden=!p.hidden;ab.setAttribute('aria-expanded',String(!p.hidden));return}
+          const c=e.target.closest('.hbChip');if(!c)return;
+          const p=row.querySelector('.hbPanel');
+          if(c.dataset.rep){p.dataset.rep=c.dataset.rep;p.querySelectorAll('[data-rep]').forEach(b=>b.setAttribute('aria-pressed',String(b===c)))}
+          else c.setAttribute('aria-pressed',String(c.getAttribute('aria-pressed')!=='true'));
+          const t=habitAlarmText(readHabitAlarm(row));
+          row.querySelector('.hbSum').textContent=t?'🔔 '+t:(p.dataset.rep!=='off'?'요일이나 날짜를 골라 주세요':'');
+          row.querySelector('.habitAlarmBtn').style.background=p.dataset.rep!=='off'?'var(--yellow)':'';
+        });
+        sheet.querySelector('#habitEditList').addEventListener('change',e=>{
+          const row=e.target.closest('.habitEditRow');if(!row||e.target.type!=='time')return;
+          const t=habitAlarmText(readHabitAlarm(row));if(t)row.querySelector('.hbSum').textContent='🔔 '+t;
         });
         sheet.querySelector('#saveHabitEdit').onclick=()=>{
           const rows=[...sheet.querySelectorAll('.habitEditRow')];
-          const newHabits=rows.map(r=>({id:r.dataset.id,name:(r.querySelector('.habitEditInput')?.value||'').trim()})).filter(h=>h.name);
+          const newHabits=rows.map(r=>{const h={id:r.dataset.id,name:(r.querySelector('.habitEditInput')?.value||'').trim()};const a=readHabitAlarm(r);if(a)h.alarm=a;return h}).filter(h=>h.name);
           saveHabits(newHabits);
+          const hasAlarm=newHabits.some(h=>h.alarm);
+          syncHabitsToServer(newHabits).then(ok=>{if(hasAlarm&&!ok)alert('해빗은 저장했지만 알림 서버에 알리지 못했어요. 설정의 Worker 연결을 확인해 주세요.')});
           renderHabitTracker();
           renderDashboard();
           sheet.remove();

@@ -380,6 +380,14 @@ export default {
         return json({ ok: true, ...result }, 200, cors);
       }
 
+      if (url.pathname === "/api/habits" && request.method === "POST") {
+        return json({ ok: true, ...(await saveHabitData(request, env)) }, 200, cors);
+      }
+
+      if (url.pathname === "/api/habits/check" && request.method === "POST") {
+        return json({ ok: true, ...(await saveHabitCheck(request, env)) }, 200, cors);
+      }
+
       if (url.pathname === "/api/push/config" && request.method === "GET") {
         return json({ ok: true, publicKey: env.VAPID_PUBLIC_KEY || "", enabled: Boolean(env.PUSH_KV && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) }, 200, cors);
       }
@@ -3153,6 +3161,76 @@ function kstMinutesFrom(todayKey, dateText, time) {
   return dayDiff * 1440 + h * 60 + mi;
 }
 
+/* 해빗 알림: 앱이 해빗 목록(알림 설정)과 최근 체크를 PUSH_KV에 저장해 두면,
+   Cron이 정한 요일·날짜·시간(한국 시간)에 알림을 보낸다. 그날 이미 체크했으면 보내지 않는다. */
+const HABIT_KV_KEY = "habits:v1";
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function cleanHabitAlarm(a) {
+  if (!a || typeof a !== "object" || !HHMM.test(a.time || "")) return null;
+  const nums = (v, lo, hi) => [...new Set((Array.isArray(v) ? v : []).map(Number).filter(n => Number.isInteger(n) && n >= lo && n <= hi))];
+  if (a.rep === "day") return { rep: "day", time: a.time };
+  if (a.rep === "week") { const days = nums(a.days, 0, 6); return days.length ? { rep: "week", days, time: a.time } : null; }
+  if (a.rep === "month") { const dates = nums(a.dates, 1, 32); return dates.length ? { rep: "month", dates, time: a.time } : null; }
+  return null;
+}
+
+async function loadHabitData(env) {
+  try { return JSON.parse((await env.PUSH_KV.get(HABIT_KV_KEY)) || "null") || { habits: [], checks: {} }; } catch { return { habits: [], checks: {} }; }
+}
+
+function trimHabitChecks(checks) {
+  const since = addDaysKey(kstTodayKey(), -3), out = {};
+  for (const [k, v] of Object.entries(checks || {})) if (v && /__\d{4}-\d{2}-\d{2}$/.test(k) && k.slice(-10) >= since && k.length <= 120) out[k] = 1;
+  return out;
+}
+
+async function saveHabitData(request, env) {
+  if (!env.PUSH_KV) throw new Error("PUSH_KV binding is missing");
+  const b = await request.json().catch(() => ({}));
+  const habits = (Array.isArray(b.habits) ? b.habits : []).slice(0, 50)
+    .map(h => ({ id: String(h?.id || "").slice(0, 40), name: String(h?.name || "").slice(0, 60), alarm: cleanHabitAlarm(h?.alarm) }))
+    .filter(h => h.id && h.name);
+  const checks = trimHabitChecks(b.checks);
+  await env.PUSH_KV.put(HABIT_KV_KEY, JSON.stringify({ habits, checks, updatedAt: new Date().toISOString() }));
+  return { habits: habits.length, alarms: habits.filter(h => h.alarm).length };
+}
+
+async function saveHabitCheck(request, env) {
+  if (!env.PUSH_KV) throw new Error("PUSH_KV binding is missing");
+  const b = await request.json().catch(() => ({}));
+  const id = String(b.id || "").slice(0, 40), date = String(b.date || "");
+  if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { saved: false };
+  const data = await loadHabitData(env);
+  const checks = data.checks || {};
+  if (b.done) checks[`${id}__${date}`] = 1; else delete checks[`${id}__${date}`];
+  data.checks = trimHabitChecks(checks);
+  await env.PUSH_KV.put(HABIT_KV_KEY, JSON.stringify(data));
+  return { saved: true };
+}
+
+async function pushHabitReminders(env, today, nowMin) {
+  const data = await loadHabitData(env);
+  const list = (data.habits || []).filter(h => h.alarm);
+  if (!list.length) return;
+  const [y, m, d] = today.split("-").map(Number);
+  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  for (const h of list) {
+    const a = h.alarm;
+    const hit = a.rep === "day"
+      || (a.rep === "week" && (a.days || []).includes(wd))
+      || (a.rep === "month" && ((a.dates || []).includes(d) || ((a.dates || []).includes(32) && d === lastDay)));
+    if (!hit) continue;
+    const [hh, mm] = a.time.split(":").map(Number);
+    const late = nowMin - (hh * 60 + mm);
+    if (late < 0 || late >= 15) continue; // Cron이 5분마다 돌므로 정한 시각부터 15분 안에 한 번
+    if (data.checks?.[`${h.id}__${today}`]) continue;
+    if (!(await markPushSent(env, `sent:habit:${h.id}:${today}`))) continue;
+    await sendPushToAll(env, { title: `🌱 ${h.name}`, body: "해빗 체크할 시간이에요.", tag: `habit-${h.id}`, url: "./?open=habit" });
+  }
+}
+
 async function markPushSent(env, key, ttl = PUSH_SENT_TTL) {
   if (await env.PUSH_KV.get(key)) return false;
   await env.PUSH_KV.put(key, "1", { expirationTtl: ttl });
@@ -3187,6 +3265,7 @@ async function runPushCron(env) {
   if (now.hour === 8) jobs.push(pushTodayTodos(env, today));
   if (now.hour === 0 && kstWeekday() === 4) jobs.push(pushBossReset(env, today));
   if (SUNDAY_MAPLE_CHECK_DAYS.has(kstWeekday()) && now.minute % 15 < 5) jobs.push(pushSundayMaple(env));
+  jobs.push(pushHabitReminders(env, today, nowMin));
 
   const results = await Promise.allSettled(jobs);
   results.filter(r => r.status === "rejected").forEach(r => console.error("push cron failed:", r.reason));
