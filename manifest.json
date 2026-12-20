@@ -35,7 +35,7 @@
       "url": "./?tab=calendar&add=schedule",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
+          "src": "./icons/sc-schedule.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -48,7 +48,7 @@
       "url": "./?tab=calendar&add=todo",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
+          "src": "./icons/sc-todo.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -61,7 +61,7 @@
       "url": "./?tab=calendar&widget=1",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
+          "src": "./icons/sc-calendar.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -74,7 +74,7 @@
       "url": "./?tab=budget&open=expense",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
+          "src": "./icons/sc-expense.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -87,7 +87,7 @@
       "url": "./?tab=boss",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
+          "src": "./icons/sc-boss.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -100,7 +100,7 @@
       "url": "./?tab=budget",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
+          "src": "./icons/sc-budget.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -113,7 +113,7 @@
       "url": "./?tab=dashboard&open=memo",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
+          "src": "./icons/sc-memo.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -126,7 +126,7 @@
       "url": "./?tab=dashboard&open=health",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
+          "src": "./icons/sc-health.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -139,7 +139,7 @@
       "url": "./?tab=dashboard&open=meso",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
+          "src": "./icons/sc-meso.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -152,7 +152,7 @@
       "url": "./?tab=dashboard&open=as",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
+          "src": "./icons/sc-as.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -165,7 +165,7 @@
       "url": "./?settings=1",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
+          "src": "./icons/sc-settings.png",
           "sizes": "192x192",
           "type": "image/png"
         }
