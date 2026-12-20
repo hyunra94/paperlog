@@ -3552,7 +3552,7 @@
         const sortedTodos=[...(v.todo||[])].sort((a,b)=>Number(a.done)-Number(b.done));
         const dailyRows=(v.daily||[]).map(x=>`<div class="dailyLogBox" data-calendar-edit="${x.id||''}" data-calendar-type="daily">${moodIconHTML(x.mood)}<div class="dailyLogText">${x.text||'한줄 일기가 비어 있어요.'}</div></div>`).join('');
         const dailyBlock=`<div class="dailyLogGroup"><div class="dailyLogHead"><span class="dailyLogTitle">Daily Log</span><button class="dailyLogFeedBtn" type="button" data-open-daily-log-feed="1" aria-label="데일리 로그 전체 보기">📖</button><button class="dailyAddBtn" type="button" data-daily-add="${selected}" aria-label="하루 기록 추가">＋</button></div>${dailyRows?`<div class="dailyLogItems">${dailyRows}</div>`:''}</div>`;
-        const showScheduleInline=isTabletLayout();
+        const showScheduleInline=true; // 휴대폰도 말풍선과 함께 아래 목록에 일정을 보여 준다
         if(!v.schedule.length&&!sortedTodos.length&&!dailyRows){
           box.innerHTML=`<h4>${d.getMonth()+1}/${d.getDate()} ${wk[d.getDay()]}</h4>${dailyBlock}<p class="empty-msg">선택한 항목에는 아직 기록이 없어요.</p>`;
           return;
