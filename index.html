@@ -2717,7 +2717,11 @@
         {id:'b48',name:'노멀 시그너스',family:'시그너스',cycle:'weekly',price:6580000},
         {id:'b49',name:'카오스 핑크빈',family:'핑크빈',cycle:'weekly',price:6580000},
         {id:'b50',name:'하드 힐라',family:'힐라',cycle:'weekly',price:5750000},
-        {id:'b51',name:'노멀 카이',family:'카이',cycle:'weekly',price:300000000,exception:true}
+        {id:'b51',name:'노멀 카이',family:'카이',cycle:'weekly',price:300000000,exception:true},
+        // 챌린저스 월드 임시 시즌 보스: 노멀만 주간 12회(결정석 개수) 제한 밖, 하드·익스트림은 포함
+        {id:'b55',name:'익스트림 힐데',family:'힐데',cycle:'weekly',price:750000000},
+        {id:'b56',name:'하드 힐데',family:'힐데',cycle:'weekly',price:450000000},
+        {id:'b57',name:'노멀 힐데',family:'힐데',cycle:'weekly',price:200000000,exception:true}
       ];
       const bossSet={c1:['b10','b06','b27','b29','b36'],c2:['b10','b27','b36'],c3:['b10','b18','b23','b25'],c4:['b27','b29','b31','b33'],c5:[]}; let bossFilter='all', bossRecords=[], bossLootMemos={}, showLowBosses=false, bossSettingActiveCharId='', bossAutoSaveTimer=null, editingBossLootKey='', bossViewBaseDate=new Date(today);
       let showHiddenChars=false;
@@ -3012,7 +3016,7 @@
           await saveBossSettingForChar(cid,{silent:true});
         }
       }
-      const BOSS_FAMILY_ORDER=['벨룸','파풀라투스','스우','데미안','가디언 엔젤 슬라임','윌','루시드','더스크','듄켈','진 힐라','선택받은 세렌','감시자 칼로스','최초의 대적자','카링','벨로나','찬란한 흉성','림보','발드릭스','유피테르','검은 마법사','매그너스','피에르','반반','블러디 퀸','자쿰','시그너스','핑크빈','힐라'];
+      const BOSS_FAMILY_ORDER=['벨룸','파풀라투스','스우','데미안','가디언 엔젤 슬라임','윌','루시드','더스크','듄켈','진 힐라','선택받은 세렌','감시자 칼로스','최초의 대적자','카링','벨로나','찬란한 흉성','림보','발드릭스','유피테르','힐데','검은 마법사','매그너스','피에르','반반','블러디 퀸','자쿰','시그너스','핑크빈','힐라'];
       function bossCharRank(name){const n=String(name||'').trim();if(n==='총합')return Infinity;const i=BOSS_CHAR_ORDER.findIndex(x=>n.includes(x));return i===-1?999:i}
       function orderBossChars(list){return [...list].sort((a,b)=>bossCharRank(a.name)-bossCharRank(b.name)||String(a.name||'').localeCompare(String(b.name||''),'ko'))}
       const CHAR_ORDER_KEY='paperlog_boss_char_order_v1';
@@ -4706,7 +4710,8 @@
       }
       function applyWeekStripHidden(){document.body.classList.toggle('weekStripHidden',localStorage.getItem('paperWeekStripHidden')==='true')}
       function toggleWeekStrip(){const next=!(localStorage.getItem('paperWeekStripHidden')==='true');localStorage.setItem('paperWeekStripHidden',String(next));applyWeekStripHidden()}
-      function isEventBoss(b){return !!b&&(b.exception||String(b.family||'').includes('메이린')||String(b.name||'').includes('메이린'))}
+      // 노션에서 불러온 보스는 exception 값이 없어서 이름으로도 본다: 메이린, 챌섭 시즌 보스(카이, 노말 힐데만 — 하드·익스트림 힐데는 결정석 개수에 들어감)
+      function isEventBoss(b){if(!b)return false;const t=String(b.family||'')+' '+String(b.name||'');return !!(b.exception||/메이린|카이/.test(t)||(/힐데/.test(t)&&/노멀|노말/.test(String(b.name||''))))}
       function normalizeBossIds(ids){
         const monthly=ids.filter(id=>bosses.find(b=>b.id===id)?.cycle==='monthly');
         const eventWeekly=ids.filter(id=>{const b=bosses.find(x=>x.id===id);return b&&b.cycle==='weekly'&&isEventBoss(b)});
