@@ -2029,7 +2029,7 @@
       </div>
     </section>
 
-    <div class="sheetBg" id="entrySheet" hidden><section class="sheet"><div class="handle"></div><div class="sheetHead entrySheetHead"><h3 id="entrySheetTitle">기록 추가</h3><div class="entrySheetHeadActions"><button type="button" class="icon entryDuplicateBtn" id="entryDuplicate" hidden aria-label="복제" title="복제해서 새로 만들기">⧉</button><button type="button" class="icon entryCancelBtn" id="entryCancelToggle" hidden aria-label="취소 표시 토글" title="취소 표시">🚫</button><button class="icon entryDeleteBtn" id="deleteEntry" type="button" hidden aria-label="기록 삭제">🗑</button><button class="icon" id="closeEntry" type="button">×</button></div></div><form class="entryForm" id="entryForm"><div class="typeToggle"><label class="typeChip"><input type="checkbox" id="addSchedule"> 일정 DB</label><label class="typeChip"><input type="checkbox" id="addTodo"> 할 일 DB</label><input type="checkbox" id="addDaily" hidden></div><div class="field"><label>제목</label><input id="entryTitle" placeholder="예: 교육 운영 회의"></div><div class="row2">
+    <div class="sheetBg" id="entrySheet" hidden><section class="sheet"><div class="handle"></div><div class="sheetHead entrySheetHead"><h3 id="entrySheetTitle">기록 추가</h3><div class="entrySheetHeadActions"><button type="button" class="icon entryDuplicateBtn" id="entryDuplicate" hidden aria-label="복제" title="복제해서 새로 만들기">⧉</button><button type="button" class="icon entryCancelBtn" id="entryCancelToggle" hidden aria-label="취소 표시 토글" title="취소 표시">🚫</button><button class="icon entryDeleteBtn" id="deleteEntry" type="button" hidden aria-label="기록 삭제">🗑</button><button class="icon" id="closeEntry" type="button">×</button></div></div><form class="entryForm" id="entryForm"><div class="typeToggle"><label class="typeChip"><input type="checkbox" id="addSchedule"> 일정 DB</label><label class="typeChip"><input type="checkbox" id="addTodo"> 할 일 DB</label><input type="checkbox" id="addDaily" hidden></div><div class="field"><label>제목</label><input id="entryTitle" autocomplete="off" placeholder="예: 교육 운영 회의"></div><div class="row2">
   <div class="field">
     <label>시작일</label>
     <input id="entryDate" type="date" readonly required>
@@ -2058,7 +2058,7 @@
   <input id="entryCategoryCustom" placeholder="새 분류 이름 (저장하면 목록에 남아요)">
 </div>
 <div class="field scheduleOnly"><div class="entryShareInfo" id="entryShareInfo" hidden></div></div>
-<div class="field scheduleOnly appointmentOnly"><label>약속 대상</label><input id="entryAppointmentTarget" placeholder="예: 친구, 가족, 수민"></div>
+<div class="field scheduleOnly appointmentOnly"><label>약속 대상</label><input id="entryAppointmentTarget" autocomplete="off" placeholder="예: 유리언니, 건우오빠"></div>
 <div class="row2 todoOnly"><div class="field"><label>메모</label><textarea id="entrySubject" rows="2" placeholder="메모를 입력해줘 · Ctrl+Enter 줄바꿈 가능"></textarea></div><div class="field"><label>구분</label><select id="entryDone"><option value="work">업무</option><option value="personal">개인</option></select></div></div>
 <div class="row2 dailyOnly"><div class="field"><label>Mood</label><select id="entryMood"><option value="happy">happy · 좋음</option><option value="sad">sad · 슬픔</option><option value="angry">angry · 화남</option><option value="sleepy">sleepy · 졸림</option><option value="surprised">surprised · 놀람</option><option value="excited">excited · 신남</option><option value="calm">calm · 편안</option><option value="anxious">anxious · 불안</option><option value="lonely">lonely · 외로움</option><option value="love">love · 설렘</option><option value="sick">sick · 아픔</option><option value="absurd">absurd · 어이없음</option></select></div></div>
 <div class="field dailyOnly"><label>한줄 일기</label><input id="entryDailyText" placeholder="오늘을 한 줄로 남겨줘"></div>
@@ -2508,6 +2508,12 @@
   <button class="scrollTopFab" id="scrollTopFab" type="button" aria-label="맨 위로"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg></button>
 
   <script>
+    // 입력칸 위에 예전에 쳤던 글자 목록(브라우저 자동완성)이 뜨지 않게. 비밀번호칸과 따로 정한 칸은 그대로
+    (()=>{
+      const SEL='input:not([autocomplete]):not([type=password]):not([type=checkbox]):not([type=radio]):not([type=hidden]),textarea:not([autocomplete])';
+      const off=root=>{if(root.matches?.(SEL))root.setAttribute('autocomplete','off');root.querySelectorAll?.(SEL).forEach(el=>el.setAttribute('autocomplete','off'))};
+      document.addEventListener('DOMContentLoaded',()=>{off(document);new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>n.nodeType===1&&off(n)))).observe(document.body,{childList:true,subtree:true})});
+    })();
     document.addEventListener('DOMContentLoaded',()=>{
       const PAPER_CONFIG_KEY='paperLogWorkerConfig';
       const PAPER_SECRET_KEY='paperLogSecretKey';
@@ -6693,7 +6699,7 @@
         if(!pop||!dmTarget)return;
         pop.style.visibility='hidden';
         requestAnimationFrame(()=>{
-          const rect=dmTarget.getBoundingClientRect();
+          if(!dmTarget)return;const rect=dmTarget.getBoundingClientRect();
           const margin=10, gap=6;
           const pw=pop.offsetWidth||266, ph=pop.offsetHeight||280;
           let left=rect.left, top=rect.bottom+gap;
