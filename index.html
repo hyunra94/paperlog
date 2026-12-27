@@ -621,6 +621,12 @@
       #budget.page.on{grid-template-columns:minmax(310px,.65fr) minmax(0,1.35fr)}
     }
     /* 모바일: 카드 간격 축소 */
+    /* 대시보드 빠른 기록: 글자 길이와 상관없이 아이콘을 같은 간격으로 */
+    .dashQuick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 0;padding:4px 0}
+    .dashQuick button{min-width:0}
+    .dashQuick button span{line-height:22px;height:22px;white-space:nowrap}
+    @media (min-width:700px) and (max-width:959px){.dashQuick{grid-template-columns:repeat(6,minmax(0,1fr))}}
+    @media (min-width:1180px){.dashQuick{grid-template-columns:repeat(6,minmax(0,1fr))}.dashQuick button span{font-size:17px!important}}
     #budget .card{margin-bottom:8px}
     @media (min-width:700px){#budget .card{margin-bottom:14px}}
 
@@ -1908,7 +1914,7 @@
       </article>
       <article class="card">
         <div class="divTitle">빠른 기록</div>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 24px;padding:4px 0;">
+        <div class="dashQuick">
           <button id="dashMemoBtn" type="button" style="display:flex;flex-direction:column;align-items:center;gap:6px;background:transparent;border:0;padding:0;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#8a7d6a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3"/><path d="M9 11h6M9 14h6M9 17h4"/></svg><span style="font-family:'Gaegu';font-size:19px;">메모</span></button>
           <button id="dashHabitBtn" type="button" style="display:flex;flex-direction:column;align-items:center;gap:6px;background:transparent;border:0;padding:0;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#8a7d6a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6" height="6" rx="1.3"/><rect x="14.5" y="3.5" width="6" height="6" rx="1.3"/><rect x="3.5" y="14.5" width="6" height="6" rx="1.3"/><path d="M16 16.5l1.4 1.4L20.5 14.5"/></svg><span style="font-family:'Gaegu';font-size:19px;">해빗</span></button>
           <button id="dashAsBtn" type="button" style="display:flex;flex-direction:column;align-items:center;gap:6px;background:transparent;border:0;padding:0;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#8a7d6a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.8 1.8 0 0 0 2.6 2.6l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.3-.6-.6-2.3z"/></svg><span style="font-family:'Gaegu';font-size:19px;">하자·AS</span></button>
