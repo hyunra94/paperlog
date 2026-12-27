@@ -4092,7 +4092,11 @@
       function charMaplescouterLinksHtml(charName){
         const n=encodeURIComponent(charName||'');
         if(!n)return '';
-        return `<span class="charLinkRow"><a class="link-boss" href="https://maplescouter.com/ko/result?name=${n}&preset=00000" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">보스</a><a class="link-info" href="https://maplescouter.com/ko/info?name=${n}&preset=00000" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">장비</a><a class="link-spec" href="https://maplescouter.com/ko/spec-order?name=${n}&preset=00000" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">스펙</a></span>`;
+        // 탭이 쌓이지 않게: 브라우저에서는 전용 탭 하나를 계속 다시 쓰고, 설치한 안드로이드 앱에서는 같은 창에서 열어 뒤로가기로 돌아온다
+        // (noopener를 붙이면 이름 붙인 탭을 다시 찾지 못해 매번 새 탭이 열린다)
+        const inApp=/Android/i.test(navigator.userAgent)&&window.matchMedia('(display-mode: standalone)').matches;
+        const win=inApp?'target="_self"':'target="paperlogScouter"';
+        return `<span class="charLinkRow"><a class="link-boss" href="https://maplescouter.com/ko/result?name=${n}&preset=00000" ${win} onclick="event.stopPropagation()">보스</a><a class="link-info" href="https://maplescouter.com/ko/info?name=${n}&preset=00000" ${win} onclick="event.stopPropagation()">장비</a><a class="link-spec" href="https://maplescouter.com/ko/spec-order?name=${n}&preset=00000" ${win} onclick="event.stopPropagation()">스펙</a></span>`;
       }
       function renderMapleTodo(){
         const list=$('#mapleTodoList'), summary=$('#mapleTodoSummary');
