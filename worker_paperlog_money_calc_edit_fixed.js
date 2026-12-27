@@ -1300,7 +1300,7 @@ async function getMapleLog(env) {
     const raw = (props["데이터"]?.rich_text || []).map(t => t.plain_text || "").join("");
     let rec = null;
     try { rec = JSON.parse(raw); } catch { rec = null; }
-    if (!rec || typeof rec !== "object" || !/^d{4}-d{2}-d{2}$/.test(rec.date || "")) continue;
+    if (!rec || typeof rec !== "object" || !/^\d{4}-\d{2}-\d{2}$/.test(rec.date || "")) continue;
     out.push({ date: rec.date, rows: Array.isArray(rec.rows) ? rec.rows : [], hunts: Array.isArray(rec.hunts) ? rec.hunts : [], updatedAt: props["갱신"]?.date?.start || page.last_edited_time || "" });
   }
   out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
