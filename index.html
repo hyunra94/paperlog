@@ -607,7 +607,7 @@
     .statsIconImg{width:28px;height:28px;display:block;object-fit:contain;filter:drop-shadow(1px 1px 0 rgba(255,255,255,.65))}
     .calcBtn.span2{grid-column:span 2}
     @media (min-width:960px){
-      #budget.page.on{display:grid!important;grid-template-columns:minmax(280px,.75fr) minmax(0,1.25fr);column-gap:0;row-gap:8px;align-items:start}
+      #budget.page.on{display:grid!important;grid-template-columns:minmax(280px,.75fr) minmax(0,1.25fr);grid-template-rows:auto auto auto 1fr;column-gap:16px;row-gap:8px;align-items:start}
       #budget.page.on>.title{grid-column:1/-1;grid-row:1;width:auto}
       #budget.page.on>.moneyTopBar{grid-column:1/-1;grid-row:2;width:auto}
       /* 왼쪽: 캘린더가 오른쪽(요약+기록) 전체 높이만큼 채우며 고정, 오른쪽은 그대로 스크롤 */
@@ -622,6 +622,7 @@
     }
     /* 모바일: 카드 간격 축소 */
     #budget .card{margin-bottom:8px}
+    @media (min-width:700px){#budget .card{margin-bottom:14px}}
 
   </style>
 <style id="dailyLogInlineFixV44">
